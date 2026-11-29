@@ -63,16 +63,16 @@ $action = $isEdit ? url('/evidence/' . $item['id']) : url('/evidence');
             <p>Adjunte un archivo, un enlace o un contenido textual (al menos uno).</p>
             <?php if (!$isEdit): ?>
             <div class="field mb-3" data-show-when="document,record,screenshot,config_file,report,interview,text,other">
-                <span class="label">Archivo</span>
+                <label class="label" for="file">Archivo</label>
                 <div class="file-drop" data-file-drop data-max-bytes="<?= e($maxBytes) ?>" data-allowed="<?= e(implode(',', $allowed)) ?>">
                     <?= icon('upload-cloud') ?>
                     <div class="text-sm"><strong>Arrastre un archivo aquí</strong> o selecciónelo</div>
                     <div class="text-xs muted">Formatos: <?= e(strtoupper(implode(', ', $allowed))) ?> · Máximo <?= e(format_bytes($maxBytes)) ?></div>
-                    <input type="file" name="file" accept=".<?= e(implode(',.', $allowed)) ?>"<?= error_attrs('file') ?>>
+                    <input type="file" id="file" name="file" aria-describedby="file-hint" accept=".<?= e(implode(',.', $allowed)) ?>"<?= error_attrs('file') ?>>
                     <div class="file-info" aria-live="polite"></div>
                 </div>
                 <?= error_message('file') ?>
-                <span class="hint">El archivo se valida por extensión, tipo MIME real, firma y contenido; se almacena con un nombre aleatorio fuera del directorio público.</span>
+                <span class="hint" id="file-hint">El archivo se valida por extensión, tipo MIME real, firma y contenido; se almacena con un nombre aleatorio fuera del directorio público.</span>
             </div>
             <?php elseif ($item['original_name']): ?>
                 <div class="alert alert-info mb-3"><?= icon('paperclip') ?><div>Archivo actual: <strong><?= e($item['original_name']) ?></strong>. Por integridad, el archivo de una evidencia no se reemplaza; registre una nueva evidencia si dispone de otra versión.</div></div>

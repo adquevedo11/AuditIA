@@ -30,7 +30,15 @@ final class AuthController extends Controller
             Session::flash('old', ['email' => mb_substr($email, 0, 190)]);
             return $this->redirect('/login');
         }
-        if (!$this->auth->attempt($email, $password, $request->ip())) {
+        try {
+            $ok = $this->auth->attempt($email, $password, $request->ip());
+        } catch (\App\Exceptions\BusinessRuleException $e) {
+            // Bloqueo temporal: volver siempre al login (sin depender de la cabecera Referer)
+            Session::flash('error', $e->getMessage());
+            Session::flash('old', ['email' => $email]);
+            return $this->redirect('/login');
+        }
+        if (!$ok) {
             // Mensaje genérico: no revela si el usuario existe o si la cuenta está inactiva.
             Session::flash('error', 'Credenciales no válidas.');
             Session::flash('old', ['email' => $email]);

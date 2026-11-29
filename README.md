@@ -169,9 +169,18 @@ tests/           Pruebas automatizadas
 ```bash
 php tests/run.php          # pruebas unitarias y de servicios (validación, matriz de riesgo, PromptGuard, validador de IA, permisos...)
 php tests/http_smoke.php   # pruebas HTTP de humo y de seguridad contra la instancia local
+php tests/security_pentest.php   # 32 casos de seguridad (S-01…S-32) contra la instancia real; luego: php bin/console fresh --force
+php tests/a11y_audit.php         # auditoría automática de accesibilidad (WCAG 2.1 AA) de todas las pantallas
 ```
 
-Plan de pruebas (funcionales, seguridad y usabilidad) y resultados en [docs/testing.md](docs/testing.md).
+| Conjunto | Resultado |
+|---|---|
+| Unitarias, integración y seguridad (`run.php`) | 64 / 64 |
+| HTTP de humo (`http_smoke.php`) | 62 / 62 |
+| Seguridad S-01…S-32 (`security_pentest.php`) | 32 / 32 |
+| Accesibilidad (`a11y_audit.php`) | 28 pantallas sin incidencias · contraste AA en 12/12 pares |
+
+Plan de pruebas (funcionales, seguridad y usabilidad), resultados detallados, incidencias corregidas y evaluación heurística en [docs/testing.md](docs/testing.md). La evaluación de usabilidad con participantes (SUS) queda pendiente.
 
 ## Recorrido de la demostración
 

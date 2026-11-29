@@ -35,24 +35,36 @@ final class Session
         ]);
         session_start();
         self::$started = true;
-        self::enforceTimeouts((int) $cfg['idle_minutes'], (int) $cfg['absolute_minutes']);
+        $expired = self::enforceTimeouts((int) $cfg['idle_minutes'], (int) $cfg['absolute_minutes']);
         self::ageFlash();
+        if ($expired) {
+            // Tras rotar los flash: el aviso debe sobrevivir a la redirección hacia /login
+            $_SESSION['_flash_next']['warning'] = 'Su sesión expiró por inactividad. Inicie sesión de nuevo.';
+        }
     }
 
-    private static function enforceTimeouts(int $idleMinutes, int $absoluteMinutes): void
+    /** @return bool true si la sesión autenticada expiró y se destruyó */
+    private static function enforceTimeouts(int $idleMinutes, int $absoluteMinutes): bool
     {
         $now = time();
         $last = $_SESSION['_last_activity'] ?? null;
         $created = $_SESSION['_created_at'] ?? null;
         $expired = ($last !== null && $now - $last > $idleMinutes * 60)
             || ($created !== null && $now - $created > $absoluteMinutes * 60);
-        if ($expired && isset($_SESSION['user_id'])) {
+        $didExpire = $expired && isset($_SESSION['user_id']);
+        if ($didExpire) {
             self::destroy();
             session_start();
-            $_SESSION['_flash_next']['warning'] = 'Su sesión expiró por inactividad. Inicie sesión de nuevo.';
         }
         $_SESSION['_last_activity'] = $now;
         $_SESSION['_created_at'] ??= $now;
+        return $didExpire;
+    }
+
+    /** Indica si hay un mensaje flash pendiente para la siguiente petición. */
+    public static function hasNextFlash(string $key): bool
+    {
+        return isset($_SESSION['_flash_next'][$key]);
     }
 
     /** Los mensajes flash viven exactamente una petición. */

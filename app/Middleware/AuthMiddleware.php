@@ -22,7 +22,7 @@ final class AuthMiddleware implements MiddlewareInterface
             if ($request->wantsJson()) {
                 return Response::json(['error' => 'No autenticado.'], 401);
             }
-            if (!Session::getFlash('warning')) {
+            if (!Session::hasNextFlash('warning')) {
                 Session::flash('info', 'Inicie sesión para continuar.');
             }
             return Response::redirect(url('/login'));
