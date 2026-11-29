@@ -8,7 +8,7 @@ final class AuditRepository extends BaseRepository
 {
     protected string $table = 'audits';
     protected array $fillable = [
-        'code', 'name', 'description', 'auditee_organization', 'objective', 'scope', 'audit_type',
+        'code', 'name', 'description', 'auditee_organization', 'organization_id', 'objective', 'scope', 'audit_type',
         'start_date', 'end_date', 'responsible_id', 'status', 'reference_notes', 'observations',
         'is_demo', 'created_by', 'deleted_at',
     ];
@@ -32,6 +32,10 @@ final class AuditRepository extends BaseRepository
         if (!empty($f['status'])) {
             $clauses[] = 'a.status = ?';
             $params[] = $f['status'];
+        }
+        if (!empty($f['organization_id'])) {
+            $clauses[] = 'a.organization_id = ?';
+            $params[] = (int) $f['organization_id'];
         }
         if (!empty($f['type'])) {
             $clauses[] = 'a.audit_type = ?';

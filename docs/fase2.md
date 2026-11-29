@@ -7,7 +7,7 @@ La Fase 2 amplía la primera versión funcional con las mejoras derivadas de la 
 | 1 | Mejoras de usabilidad (evaluación heurística) | Completado |
 | 2 | Ejecución asíncrona de análisis con progreso real | Completado |
 | 3 | Exportación nativa del reporte a PDF | Completado |
-| 4 | Catálogo de organizaciones auditadas | Pendiente |
+| 4 | Catálogo de organizaciones auditadas | Completado |
 | 5 | Recuperación híbrida (léxica + vectorial) | Pendiente |
 | 6 | OCR de imágenes mediante adaptador | Pendiente |
 
@@ -85,3 +85,33 @@ Migración: [007_async_analysis_progress.sql](../database/migrations/007_async_a
 - **Trazabilidad:** evento `report.exported`.
 - **Acceso:** botón «Descargar PDF» en el reporte y acceso directo «PDF» en el espacio de trabajo.
 - **Verificación:** el archivo se validó con un lector independiente (`pypdf`: 3 páginas, texto extraíble) y con el visor PDF de Chrome. Pruebas: [tests/Unit/PdfDocumentTest.php](../tests/Unit/PdfDocumentTest.php).
+
+## 4. Catálogo de organizaciones auditadas
+
+**Problema.** En la Fase 1 la organización auditada era un texto libre en cada auditoría. No había integridad referencial, el mismo cliente podía escribirse de varias formas y no existía una vista consolidada por organización.
+
+**Modelo** ([008_organizations.sql](../database/migrations/008_organizations.sql)):
+
+- Tabla `organizations` con nombre e identificador únicos (NIT/CIF), sector, ubicación, contacto, estado y la marca `is_demo`.
+- `audits.organization_id` es una clave foránea con `ON DELETE RESTRICT`: no se puede borrar una organización con auditorías.
+- **Instantánea histórica:** `audits.auditee_organization` se conserva y guarda el nombre de la organización en el momento de la auditoría. Si la organización se renombra, las auditorías y los reportes anteriores no cambian.
+- **Conversión de datos:** la migración crea una organización por cada nombre distinto existente y enlaza las auditorías, sin pérdida de información.
+- **Permisos nuevos:** `organizations.view` (administrador, auditor y revisor) y `organizations.manage` (administrador y auditor).
+
+**Reglas de negocio** ([OrganizationService](../app/Services/OrganizationService.php)):
+
+- Solo se pueden auditar organizaciones **activas** del catálogo; una organización inexistente o inactiva se rechaza.
+- Una organización con auditorías en curso no puede desactivarse.
+- Nombre e identificador únicos; correo de contacto validado.
+- Eventos de trazabilidad: `organization.created` y `organization.updated` (incluye el renombrado y el cambio de estado).
+
+**Interfaz.**
+
+- Nuevo módulo *Organizaciones* en la navegación: listado con búsqueda, auditorías, auditorías en curso y riesgos altos o críticos.
+- **Ficha de la organización:** historial de auditorías con estado y progreso, y distribución de riesgos por nivel.
+- **Formulario de auditoría:** la organización se elige del catálogo, con acceso directo para darla de alta.
+- **Listado de auditorías:** filtro por organización.
+- **Espacio de trabajo:** enlaza la organización con su ficha.
+- **Control de acceso:** los conteos y el historial solo incluyen las auditorías a las que el usuario tiene acceso, y la ficha indica cuántas quedan ocultas por permisos.
+
+Pruebas: [tests/Integration/Phase2Test.php](../tests/Integration/Phase2Test.php). Cubre la creación, los duplicados, el enlace por ID, el bloqueo de la desactivación, la instantánea histórica y el rechazo de organizaciones inactivas o inexistentes.

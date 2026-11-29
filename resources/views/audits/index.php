@@ -21,6 +21,13 @@ $actions = can('audits.create') ? '<a href="' . e(url('/audits/create')) . '" cl
             </select>
         </div>
         <div class="field">
+            <label for="organization_id">Organización</label>
+            <select id="organization_id" name="organization_id" data-autosubmit>
+                <option value="">Todas</option>
+                <?php foreach ($organizations as $o): ?><option value="<?= e($o['id']) ?>"<?= selected($o['id'], $filters['organization_id']) ?>><?= e(truncate($o['name'], 40)) ?></option><?php endforeach; ?>
+            </select>
+        </div>
+        <div class="field">
             <label for="type">Tipo</label>
             <select id="type" name="type" data-autosubmit>
                 <option value="">Todos</option>

@@ -3,6 +3,7 @@ $sections = [
     'Operación' => [
         ['/', 'Dashboard', 'layout-dashboard', null],
         ['/audits', 'Auditorías', 'clipboard-check', 'audits.view'],
+        ['/organizations', 'Organizaciones', 'building-2', 'organizations.view'],
         ['/risks', 'Riesgos', 'shield-alert', 'risks.view'],
         ['/evidence', 'Evidencias', 'folder-open', 'evidence.view'],
     ],

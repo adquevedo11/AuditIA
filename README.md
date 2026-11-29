@@ -221,7 +221,7 @@ Sugerencia para la demostración de seguridad de IA: abrir el análisis de la ev
 - **Normas protegidas.** Para normas ISO/IEC solo se registran identificadores, títulos de referencia y descripciones propias parafraseadas, no el texto normativo.
 - **Antivirus.** No hay análisis antimalware de los archivos cargados (se mitiga con lista blanca, firmas, rechazo de macros y almacenamiento no ejecutable).
 - **Usuario de base de datos.** El `.env` local de XAMPP usa `root`. En cualquier entorno distinto del local debe usarse un usuario dedicado con privilegios mínimos (ver [docs/security.md](docs/security.md)).
-- **Organizaciones y equipos.** No existen como entidades propias (la organización auditada es un campo de texto); el modelo está preparado para ampliarse.
+- **Equipos.** Las organizaciones auditadas son un catálogo propio desde la Fase 2; los equipos de auditoría se gestionan por auditoría (miembros) y no existen como entidad independiente.
 - **Archivos eliminados.** La eliminación de evidencias es lógica: el archivo se conserva y no hay un proceso automático de purga por retención.
 
 ## Documentación adicional

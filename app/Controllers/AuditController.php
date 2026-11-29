@@ -41,13 +41,14 @@ final class AuditController extends Controller
         private RiskMatrixService $matrix,
         private AgentRegistry $agents,
         private AccessPolicy $policy,
-        private ReportService $reports
+        private ReportService $reports,
+        private \App\Repositories\OrganizationRepository $organizations
     ) {
     }
 
     public function index(Request $request): Response
     {
-        $filters = $request->only(['q', 'status', 'type', 'sort', 'dir']);
+        $filters = $request->only(['q', 'status', 'type', 'organization_id', 'sort', 'dir']);
         $page = $this->audits->search($filters, $this->policy->accessibleAuditIds(), $this->page($request), (int) Config::get('app.per_page', 10));
         return $this->view('audits/index', [
             'title' => 'Auditorías',
@@ -55,6 +56,7 @@ final class AuditController extends Controller
             'page' => $page,
             'filters' => $filters,
             'progress' => $this->progress->forAudits(array_column($page['items'], 'id')),
+            'organizations' => $this->organizations->activeOptions(),
         ]);
     }
 
@@ -170,6 +172,7 @@ final class AuditController extends Controller
             'isEdit' => $isEdit,
             'users' => $this->users->activeOptions(),
             'criteriaOptions' => $this->criteria->activeOptions(),
+            'organizations' => $this->organizations->activeOptions(),
             'selectedCriteria' => $criteriaIds,
             'selectedMembers' => $memberIds,
         ]);

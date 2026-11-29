@@ -19,6 +19,8 @@ final class ActivityPresenter
         'audit.status_changed' => 'Cambio de estado de auditoría',
         'audit.criterion_attached' => 'Criterio asociado a la auditoría',
         'audit.criterion_detached' => 'Criterio desvinculado de la auditoría',
+        'organization.created' => 'Organización registrada',
+        'organization.updated' => 'Organización modificada',
         'risk.created' => 'Riesgo registrado',
         'risk.updated' => 'Riesgo modificado',
         'risk.status_changed' => 'Cambio de estado de riesgo',

@@ -9,6 +9,7 @@ use App\Controllers\CriterionController;
 use App\Controllers\DashboardController;
 use App\Controllers\EvidenceController;
 use App\Controllers\KnowledgeController;
+use App\Controllers\OrganizationController;
 use App\Controllers\RelationController;
 use App\Controllers\RiskController;
 use App\Controllers\SettingsController;
@@ -42,8 +43,16 @@ return static function (Router $r): void {
         $r->get('/audits/{id}/report', [AuditController::class, 'report'], ['can:reports.view']);
         $r->get('/audits/{id}/report/pdf', [AuditController::class, 'reportPdf'], ['can:reports.view']);
 
+        // Organizaciones auditadas
+        $r->get('/organizations', [OrganizationController::class, 'index'], ['can:organizations.view']);
+        $r->get('/organizations/create', [OrganizationController::class, 'create'], ['can:organizations.manage']);
+        $r->post('/organizations', [OrganizationController::class, 'store'], ['can:organizations.manage']);
+        $r->get('/organizations/{id}', [OrganizationController::class, 'show'], ['can:organizations.view']);
+        $r->get('/organizations/{id}/edit', [OrganizationController::class, 'edit'], ['can:organizations.manage']);
+        $r->post('/organizations/{id}', [OrganizationController::class, 'update'], ['can:organizations.manage']);
+
         // Riesgos
-        $r->get('/risks', [RiskController::class, 'index'], ['can:risks.view']);
+        $r->get('/risks',[RiskController::class, 'index'], ['can:risks.view']);
         $r->get('/risks/create', [RiskController::class, 'create'], ['can:risks.manage']);
         $r->post('/risks', [RiskController::class, 'store'], ['can:risks.manage']);
         $r->get('/risks/{id}', [RiskController::class, 'show'], ['can:risks.view']);

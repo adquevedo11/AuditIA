@@ -153,6 +153,9 @@ function createOutsider(string $email, string $role = 'auditor'): int
 function auditInput(array $overrides = []): array
 {
     $responsible = (string) db()->scalar("SELECT id FROM users WHERE email = 'auditor@auditia.test'");
+    if (!db()->scalar("SELECT 1 FROM organizations WHERE name = 'Organización de prueba'")) {
+        db()->execute("INSERT INTO organizations (name, status) VALUES ('Organización de prueba', 'active')");
+    }
     return $overrides + [
         'code' => uniq('TST'), 'name' => 'Auditoría de prueba automatizada', 'auditee_organization' => 'Organización de prueba',
         'objective' => 'Verificar copias de seguridad y restauración.', 'scope' => 'Plataforma de respaldo.',

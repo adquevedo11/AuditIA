@@ -32,8 +32,12 @@ $action = $isEdit ? url('/audits/' . $audit['id']) : url('/audits');
                     <input type="text" id="name" name="name" value="<?= e($v('name')) ?>" required minlength="3" maxlength="200"<?= error_attrs('name') ?>><?= error_message('name') ?>
                 </div>
                 <div class="field span-2">
-                    <label for="auditee_organization">Organización auditada <span class="req">*</span></label>
-                    <input type="text" id="auditee_organization" name="auditee_organization" value="<?= e($v('auditee_organization')) ?>" required maxlength="200"<?= error_attrs('auditee_organization') ?>><?= error_message('auditee_organization') ?>
+                    <label for="organization_id">Organización auditada <span class="req">*</span></label>
+                    <select id="organization_id" name="organization_id" required<?= error_attrs('organization_id') ?>>
+                        <option value="">Seleccione una organización del catálogo…</option>
+                        <?php foreach ($organizations as $o): ?><option value="<?= e($o['id']) ?>"<?= selected($o['id'], $v('organization_id')) ?>><?= e($o['name'] . ($o['sector'] ? ' — ' . $o['sector'] : '')) ?></option><?php endforeach; ?>
+                    </select><?= error_message('organization_id') ?>
+                    <span class="hint">¿No aparece? <?php if (can('organizations.manage')): ?><a href="<?= e(url('/organizations/create')) ?>">Registre la organización</a> en el catálogo.<?php else: ?>Solicite su alta en el catálogo de organizaciones.<?php endif; ?></span>
                 </div>
                 <div class="field span-2">
                     <label for="description">Descripción</label>

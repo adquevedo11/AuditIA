@@ -44,3 +44,34 @@ test('Análisis asíncrono: ejecución interrumpida se marca como error recupera
     assertSame('failed', $row['status']);
     assertSame('interrupted', $row['error_code']);
 });
+
+test('Organizaciones: crear, nombre duplicado rechazado y auditoría vinculada por ID', function (): void {
+    actAs('auditor@auditia.test');
+    $svc = app(App\Services\OrganizationService::class);
+    $orgId = $svc->create(['name' => 'Organización Fase 2', 'identifier' => 'F2-001', 'status' => 'active', 'contact_email' => 'contacto@org-f2.test']);
+    Tests\assertThrows(App\Exceptions\ValidationException::class, fn () => $svc->create(['name' => 'Organización Fase 2', 'status' => 'active']));
+    Tests\assertThrows(App\Exceptions\ValidationException::class, fn () => $svc->create(['name' => 'Otra', 'identifier' => 'F2-001', 'status' => 'active']));
+    $auditId = app(App\Services\AuditService::class)->create(Tests\auditInput(['organization_id' => (string) $orgId, 'auditee_organization' => null]));
+    $row = db()->first('SELECT organization_id, auditee_organization FROM audits WHERE id = ?', [$auditId]);
+    assertSame($orgId, (int) $row['organization_id']);
+    assertSame('Organización Fase 2', $row['auditee_organization']);
+    $GLOBALS['phase2_org'] = $orgId;
+});
+
+test('Organizaciones: no se desactiva con auditorías en curso; el renombrado conserva la instantánea histórica', function (): void {
+    actAs('auditor@auditia.test');
+    $svc = app(App\Services\OrganizationService::class);
+    $id = (int) $GLOBALS['phase2_org'];
+    Tests\assertThrows(App\Exceptions\BusinessRuleException::class, fn () => $svc->update($id, ['name' => 'Organización Fase 2', 'status' => 'inactive']));
+    $svc->update($id, ['name' => 'Organización Fase 2 Renombrada', 'status' => 'active']);
+    assertSame('Organización Fase 2', db()->scalar('SELECT auditee_organization FROM audits WHERE organization_id = ? LIMIT 1', [$id]));
+});
+
+test('Organizaciones: auditoría con organización inexistente o inactiva es rechazada', function (): void {
+    actAs('auditor@auditia.test');
+    db()->execute("INSERT INTO organizations (name, status) VALUES ('Org inactiva F2', 'inactive')");
+    $inactive = (string) db()->scalar("SELECT id FROM organizations WHERE name = 'Org inactiva F2'");
+    $svc = app(App\Services\AuditService::class);
+    Tests\assertThrows(App\Exceptions\ValidationException::class, fn () => $svc->create(Tests\auditInput(['organization_id' => $inactive, 'auditee_organization' => null])));
+    Tests\assertThrows(App\Exceptions\ValidationException::class, fn () => $svc->create(Tests\auditInput(['organization_id' => '999999', 'auditee_organization' => null])));
+});

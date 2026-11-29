@@ -21,7 +21,7 @@ use App\Validators\Validator;
 final class AuditService
 {
     public const LABELS = [
-        'code' => 'Código', 'name' => 'Nombre', 'description' => 'Descripción', 'auditee_organization' => 'Organización auditada',
+        'code' => 'Código', 'name' => 'Nombre', 'description' => 'Descripción', 'auditee_organization' => 'Organización auditada', 'organization_id' => 'Organización auditada',
         'objective' => 'Objetivo', 'scope' => 'Alcance', 'audit_type' => 'Tipo de auditoría', 'start_date' => 'Fecha de inicio',
         'end_date' => 'Fecha de finalización', 'responsible_id' => 'Responsable', 'status' => 'Estado',
         'reference_notes' => 'Criterios de referencia (notas)', 'observations' => 'Observaciones',
@@ -35,7 +35,8 @@ final class AuditService
         private AccessPolicy $policy,
         private Auth $auth,
         private AuditLogService $log,
-        private Database $db
+        private Database $db,
+        private OrganizationService $organizations
     ) {
     }
 
@@ -45,7 +46,8 @@ final class AuditService
             'code' => 'required|string|max:40|regex:/^[A-Za-z0-9][A-Za-z0-9._\-]*$/',
             'name' => 'required|string|min:3|max:200',
             'description' => 'nullable|string|max:5000',
-            'auditee_organization' => 'required|string|max:200',
+            'auditee_organization' => 'nullable|string|max:200',
+            'organization_id' => 'nullable|integer|min:1',
             'objective' => 'nullable|string|max:5000',
             'scope' => 'nullable|string|max:5000',
             'audit_type' => 'required|in:' . implode(',', Catalog::keys(Catalog::AUDIT_TYPES)),
@@ -73,6 +75,7 @@ final class AuditService
     public function create(array $input): int
     {
         $data = Validator::validate($input, $this->rules() + ['status' => 'nullable|in:planning,in_progress'], self::LABELS);
+        $data = $this->withOrganization($data);
         $this->assertBusinessRules($data);
 
         return $this->db->transaction(function () use ($data): int {
@@ -93,6 +96,7 @@ final class AuditService
         $audit = $this->getAccessible($id);
         $this->policy->authorizeAuditWritable($audit);
         $data = Validator::validate($input, $this->rules(), self::LABELS);
+        $data = $this->withOrganization($data);
         $this->assertBusinessRules($data, $id);
 
         $this->db->transaction(function () use ($id, $data, $audit): void {
@@ -153,6 +157,15 @@ final class AuditService
         }
     }
 
+    /** Resuelve la organización del catálogo y guarda su nombre como instantánea histórica. */
+    private function withOrganization(array $data): array
+    {
+        $org = $this->organizations->resolveForAudit($data['organization_id'] ?? null, $data['auditee_organization'] ?? null);
+        $data['organization_id'] = $org['id'];
+        $data['auditee_organization'] = $org['name'];
+        return $data;
+    }
+
     private function assertBusinessRules(array $data, ?int $exceptId = null): void
     {
         if ($this->audits->codeExists($data['code'], $exceptId)) {
@@ -176,7 +189,7 @@ final class AuditService
     {
         return [
             'code' => strtoupper($d['code']), 'name' => $d['name'], 'description' => $d['description'],
-            'auditee_organization' => $d['auditee_organization'], 'objective' => $d['objective'], 'scope' => $d['scope'],
+            'auditee_organization' => $d['auditee_organization'], 'organization_id' => $d['organization_id'], 'objective' => $d['objective'], 'scope' => $d['scope'],
             'audit_type' => $d['audit_type'], 'start_date' => $d['start_date'], 'end_date' => $d['end_date'],
             'responsible_id' => (int) $d['responsible_id'], 'reference_notes' => $d['reference_notes'],
             'observations' => $d['observations'],

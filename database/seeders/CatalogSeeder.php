@@ -34,6 +34,8 @@ final class CatalogSeeder
         'reports.view' => ['Consultar reportes preliminares', 'Reportes'],
         'logs.view' => ['Consultar trazabilidad', 'Trazabilidad'],
         'logs.verify' => ['Verificar integridad de la trazabilidad', 'Trazabilidad'],
+        'organizations.view' => ['Consultar organizaciones', 'Organizaciones'],
+        'organizations.manage' => ['Gestionar organizaciones', 'Organizaciones'],
         'settings.manage' => ['Configurar la plataforma', 'Configuración'],
         'users.manage' => ['Gestionar usuarios', 'Configuración'],
     ];
@@ -44,11 +46,11 @@ final class CatalogSeeder
             'audits.view', 'audits.create', 'audits.edit', 'audits.status', 'risks.view', 'risks.manage', 'risks.validate',
             'evidence.view', 'evidence.manage', 'evidence.download', 'evidence.validate', 'criteria.view', 'criteria.manage',
             'knowledge.view', 'knowledge.manage', 'relations.manage', 'relations.validate', 'ai.view', 'ai.run', 'ai.review',
-            'reports.view', 'logs.view',
+            'reports.view', 'logs.view', 'organizations.view', 'organizations.manage',
         ]],
         'reviewer' => ['Revisor', 'Revisa y valida resultados de las auditorías asignadas sin crear contenido.', [
             'audits.view', 'risks.view', 'risks.validate', 'evidence.view', 'evidence.download', 'evidence.validate',
-            'criteria.view', 'knowledge.view', 'relations.validate', 'ai.view', 'ai.review', 'reports.view', 'logs.view',
+            'criteria.view', 'knowledge.view', 'relations.validate', 'ai.view', 'ai.review', 'reports.view', 'logs.view', 'organizations.view',
         ]],
     ];
 
@@ -59,14 +61,14 @@ final class CatalogSeeder
     public function run(): void
     {
         foreach (self::PERMISSIONS as $slug => [$name, $module]) {
-            $this->db->execute('INSERT INTO permissions (slug, name, module) VALUES (?, ?, ?)', [$slug, $name, $module]);
+            $this->db->execute('INSERT IGNORE INTO permissions (slug, name, module) VALUES (?, ?, ?)', [$slug, $name, $module]);
         }
         foreach (self::ROLES as $slug => [$name, $desc, $perms]) {
             $this->db->execute('INSERT INTO roles (slug, name, description) VALUES (?, ?, ?)', [$slug, $name, $desc]);
             $roleId = $this->db->lastInsertId();
             $list = $perms === '*' ? array_keys(self::PERMISSIONS) : $perms;
             foreach ($list as $p) {
-                $this->db->execute('INSERT INTO role_permissions (role_id, permission_id) SELECT ?, id FROM permissions WHERE slug = ?', [$roleId, $p]);
+                $this->db->execute('INSERT IGNORE INTO role_permissions (role_id, permission_id) SELECT ?, id FROM permissions WHERE slug = ?', [$roleId, $p]);
             }
         }
 

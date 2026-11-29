@@ -11,6 +11,7 @@ use App\Repositories\UserRepository;
 use App\Security\Auth;
 use App\Services\AuditService;
 use App\Services\EvidenceService;
+use App\Services\OrganizationService;
 use App\Services\RelationService;
 use App\Services\ReviewService;
 use App\Services\RiskService;
@@ -35,7 +36,8 @@ final class DemoScenarioSeeder
         private RelationService $relations,
         private Orchestrator $orchestrator,
         private ReviewService $reviews,
-        private AnalysisRepository $analyses
+        private AnalysisRepository $analyses,
+        private OrganizationService $organizations
     ) {
     }
 
@@ -48,12 +50,22 @@ final class DemoScenarioSeeder
         $criteria = array_column($this->db->select('SELECT c.id, CONCAT(s.code, ":", c.code) AS k FROM criteria c JOIN knowledge_sources s ON s.id = c.source_id'), 'id', 'k');
         $crit = static fn (string $k): int => (int) $criteria[$k];
 
+        // ---------------- Organización auditada (ficticia) ----------------
+        $orgId = $this->organizations->create([
+            'name' => 'Empresa Demo Andina S.A.S. (ficticia)', 'identifier' => 'DEMO-900000001', 'sector' => 'Servicios financieros',
+            'country' => 'Colombia', 'city' => 'Bogotá', 'contact_name' => 'Oficial de seguridad (ficticio)',
+            'contact_email' => 'seguridad@empresa-demo.test', 'status' => 'active',
+            'description' => 'Organización inexistente creada para la demostración del prototipo.',
+        ]);
+        $this->organizations->create(['name' => 'Cooperativa Horizonte (ficticia)', 'identifier' => 'DEMO-900000002', 'sector' => 'Economía solidaria', 'country' => 'Colombia', 'city' => 'Medellín', 'status' => 'active', 'description' => 'Organización ficticia sin auditorías, para mostrar el catálogo.']);
+        $this->db->execute('UPDATE organizations SET is_demo = 1');
+
         // ---------------- Auditoría principal ----------------
         $auditId = $this->audits->create([
             'code' => 'AUD-2026-001',
             'name' => 'Auditoría interna del SGSI 2026 — Empresa Demo Andina (DATOS DE PRUEBA)',
             'description' => 'Escenario ficticio de demostración del prototipo AuditIA. La organización, las personas y los documentos son inventados.',
-            'auditee_organization' => 'Empresa Demo Andina S.A.S. (ficticia)',
+            'organization_id' => (string) $orgId,
             'objective' => 'Evaluar la eficacia de los controles de gestión de accesos, copias de seguridad, gestión de vulnerabilidades y registro de eventos del sistema de gestión de seguridad de la información.',
             'scope' => 'Procesos de TI de la sede principal: directorio activo, ERP corporativo, servidores expuestos a internet, plataforma de respaldo y SIEM. Periodo evaluado: julio a octubre de 2026.',
             'audit_type' => 'it_security',
@@ -135,7 +147,7 @@ final class DemoScenarioSeeder
         // ---------------- Auditorías adicionales (para el dashboard) ----------------
         $second = $this->audits->create([
             'code' => 'AUD-2026-002', 'name' => 'Auditoría de proveedores críticos de TI (DATOS DE PRUEBA)',
-            'auditee_organization' => 'Empresa Demo Andina S.A.S. (ficticia)',
+            'organization_id' => (string) $orgId,
             'objective' => 'Evaluar la gestión de seguridad en la relación con proveedores de servicios en la nube.',
             'scope' => 'Contratos y acuerdos de nivel de servicio de los tres proveedores críticos de TI.',
             'audit_type' => 'compliance', 'start_date' => '2027-01-15', 'end_date' => '2027-02-28',
@@ -148,7 +160,7 @@ final class DemoScenarioSeeder
 
         $third = $this->audits->create([
             'code' => 'AUD-2025-007', 'name' => 'Auditoría de continuidad del negocio 2025 (DATOS DE PRUEBA)',
-            'auditee_organization' => 'Empresa Demo Andina S.A.S. (ficticia)',
+            'organization_id' => (string) $orgId,
             'objective' => 'Revisar el plan de continuidad del negocio y sus pruebas anuales.', 'scope' => 'Plan de continuidad y pruebas de recuperación del centro de datos.',
             'audit_type' => 'internal', 'start_date' => '2025-09-01', 'end_date' => '2025-10-30',
             'responsible_id' => (string) $this->users['auditor@auditia.test'], 'status' => 'planning',

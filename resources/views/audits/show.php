@@ -36,7 +36,7 @@ $tabs = [
         <h1><?= e($audit['name']) ?></h1>
         <div class="row mt-2 text-sm muted">
             <?= status_badge(AuditStatus::class, $audit['status']) ?>
-            <span><?= icon('building-2') ?> <?= e($audit['auditee_organization']) ?></span>
+            <span><?= icon('building-2') ?> <?php if ($audit['organization_id'] && can('organizations.view')): ?><a href="<?= e(url('/organizations/' . $audit['organization_id'])) ?>"><?= e($audit['auditee_organization']) ?></a><?php else: ?><?= e($audit['auditee_organization']) ?><?php endif; ?></span>
             <span><?= icon('user') ?> <?= e($audit['responsible_name']) ?></span>
             <span><?= icon('calendar') ?> <?= e(format_date($audit['start_date'])) ?> – <?= e(format_date($audit['end_date'])) ?></span>
         </div>

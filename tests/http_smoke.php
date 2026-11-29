@@ -148,6 +148,7 @@ $ids = [
     'criteria' => (int) $pdo->query('SELECT id FROM criteria WHERE deleted_at IS NULL ORDER BY id LIMIT 1')->fetchColumn(),
     'knowledge/sources' => (int) $pdo->query('SELECT id FROM knowledge_sources ORDER BY id LIMIT 1')->fetchColumn(),
     'ai/analyses' => (int) $pdo->query("SELECT x.id FROM ai_analyses x JOIN audits a ON a.id = x.audit_id WHERE a.code = 'AUD-2026-001' ORDER BY x.id LIMIT 1")->fetchColumn(),
+    'organizations' => (int) $pdo->query("SELECT organization_id FROM audits WHERE code = 'AUD-2026-001'")->fetchColumn(),
 ];
 $routesSrc = (string) file_get_contents($root . '/routes/web.php');
 preg_match_all("/\\\$r->get\\('([^']+)'/", $routesSrc, $m);
