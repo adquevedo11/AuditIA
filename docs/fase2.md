@@ -8,7 +8,7 @@ La Fase 2 amplía la primera versión funcional con las mejoras derivadas de la 
 | 2 | Ejecución asíncrona de análisis con progreso real | Completado |
 | 3 | Exportación nativa del reporte a PDF | Completado |
 | 4 | Catálogo de organizaciones auditadas | Completado |
-| 5 | Recuperación híbrida (léxica + vectorial) | Pendiente |
+| 5 | Recuperación híbrida (léxica + vectorial) | Completado |
 | 6 | OCR de imágenes mediante adaptador | Pendiente |
 
 ## 1. Mejoras de usabilidad
@@ -115,3 +115,59 @@ Migración: [007_async_analysis_progress.sql](../database/migrations/007_async_a
 - **Control de acceso:** los conteos y el historial solo incluyen las auditorías a las que el usuario tiene acceso, y la ficha indica cuántas quedan ocultas por permisos.
 
 Pruebas: [tests/Integration/Phase2Test.php](../tests/Integration/Phase2Test.php). Cubre la creación, los duplicados, el enlace por ID, el bloqueo de la desactivación, la instantánea histórica y el rechazo de organizaciones inactivas o inexistentes.
+
+## 5. Recuperación híbrida (léxica + vectorial)
+
+**Problema.** La recuperación léxica de la Fase 1 exige términos compartidos con el catálogo: falla cuando el auditor usa otro vocabulario («doble factor» frente a «autenticación multifactor», «exempleados» frente a «desvinculados»).
+
+**Arquitectura** ([app/AI/Retrieval/](../app/AI/Retrieval/)):
+
+| Componente | Responsabilidad |
+|---|---|
+| `KnowledgeCandidates` | Candidatos filtrados por metadatos (fuentes activas, criterios vigentes): fragmentos autorizados + fichas de criterios. Compartido por todas las estrategias |
+| `KeywordRetriever` | Ranking léxico (BM25 simplificado, al menos 2 términos en común) |
+| `Embeddings\EmbeddingProviderInterface` | Contrato de vectorización: `model()`, `dimensions()`, `embed()` |
+| `Embeddings\LocalHashEmbedding` | Vectorización local por *feature hashing* con signo: palabras + n-gramas de 3 caracteres, 512 dimensiones, L2 |
+| `VectorRetriever` | Ranking por similitud coseno (umbral 0,12). Usa el vector almacenado del fragmento si corresponde al mismo modelo |
+| `HybridRetriever` | Fusión de ambos rankings con *Reciprocal Rank Fusion*: `RRF(d) = Σ 1/(60 + rango)`. No requiere normalizar puntuaciones heterogéneas |
+| `AbstractRetriever` | Diversificación (un fragmento por criterio), numeración REF-n y detalle de cada estrategia por referencia |
+
+- **Indexación:** los fragmentos se vectorizan al incorporarse a la base de conocimiento. El vector se guarda con el identificador del modelo (`knowledge_chunks.embedding`, `embedding_model`, migración [009](../database/migrations/009_chunk_embeddings.sql)). Si cambia el modelo, `php bin/console rag:reindex` recalcula los vectores desactualizados.
+- **Configuración:** `RAG_STRATEGY=hybrid|lexical|vector` (por defecto `hybrid`). El orquestador, los agentes y la trazabilidad no cambian, porque todo pasa por `RetrieverInterface`. La estrategia queda registrada en cada análisis.
+- **Interfaz:** la *Prueba de recuperación* compara las tres estrategias lado a lado, con rango, puntuación léxica, coseno, RRF y términos coincidentes de cada referencia.
+
+**Limitación explícita.** `LocalHashEmbedding` **no es un modelo semántico**. Aproxima variaciones morfológicas mediante n-gramas, pero no relaciona sinónimos sin raíz común y produce falsos positivos por coincidencia de n-gramas. Se incluye para demostrar la arquitectura vectorial e híbrida sin servicios externos. Un proveedor de embeddings semánticos solo debe implementar `EmbeddingProviderInterface`.
+
+### Evaluación
+
+`php tests/rag_eval.php` mide las tres estrategias sobre 12 consultas redactadas con vocabulario distinto del catálogo (sinónimos y paráfrasis), cada una etiquetada con sus criterios relevantes (k = 5):
+
+| Estrategia | Recall@5 | Precisión@5 | MRR | Éxito@1 | Resultados medios |
+|---|---|---|---|---|---|
+| Léxica (BM25 simplificado) | 0.681 | 0.200 | 0.833 | 0.833 | 1.5 |
+| Vectorial (hash local, no semántica) | 0.917 | 0.317 | 0.958 | 0.917 | 5.0 |
+| Híbrida (RRF) | 0.917 | 0.317 | 0.958 | 0.917 | 5.0 |
+
+| Consulta | Léxica (BM25 simplificado) | Vectorial (hash local, no semántica) | Híbrida (RRF) |
+|---|---|---|---|
+| Siguen activas las cuentas de exempleados en el directorio después de su retiro | 1/3 | 3/3 | 3/3 |
+| No se hacen pruebas de restauración de los respaldos de los servidores | 2/3 | 3/3 | 3/3 |
+| Parches críticos pendientes en servidores publicados en internet | 1/2 | 1/2 | 1/2 |
+| Los administradores entran sin doble factor y con claves cortas | 0/2 | 2/2 | 2/2 |
+| Los logs de los servidores se borran a los siete días y no permiten investigar | 0/2 | 1/2 | 1/2 |
+| El contrato con el proveedor de la nube no obliga a notificar incidentes | 1/1 | 1/1 | 1/1 |
+| No hay un procedimiento definido para responder a incidentes de seguridad | 1/1 | 1/1 | 1/1 |
+| El personal no recibe capacitación sobre phishing ni concienciación | 1/1 | 1/1 | 1/1 |
+| No existe una metodología documentada para valorar los riesgos y sus propietarios | 1/1 | 1/1 | 1/1 |
+| El plan de tratamiento del riesgo no define responsables, plazos ni indicadores | 1/1 | 1/1 | 1/1 |
+| Revisión trimestral de usuarios y privilegios de los sistemas | 2/3 | 3/3 | 3/3 |
+| Verificar la evidencia antes de aceptarla y registrar su fuente | 1/1 | 1/1 | 1/1 |
+
+**Lectura de los resultados:**
+
+- **Léxica:** es precisa pero conservadora. Devuelve 1,5 referencias de media, acierta la primera en el 83 % de las consultas y no encuentra nada cuando no hay vocabulario común.
+- **Vectorial:** eleva el Recall@5 de 0,68 a 0,92 porque recupera variantes morfológicas («autenticación»/«administradores»), a cambio de devolver siempre 5 referencias, incluidas algunas poco pertinentes (Precisión@5 de 0,32).
+- **Híbrida:** con este catálogo pequeño coincide con la vectorial, porque la estrategia léxica aporta pocos candidatos a la fusión. La ventaja de RRF aparece cuando ambas listas son largas y complementarias.
+- **Alcance:** el conjunto de evaluación es pequeño (12 consultas) y lo construyó el propio equipo. Los resultados ilustran el comportamiento de las estrategias, pero no son una evaluación estadísticamente concluyente.
+
+Pruebas: [tests/Unit/RetrievalTest.php](../tests/Unit/RetrievalTest.php) (determinismo, normalización, similitud morfológica, fusión RRF y diversificación).

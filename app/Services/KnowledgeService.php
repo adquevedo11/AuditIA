@@ -37,7 +37,8 @@ final class KnowledgeService
         private SourceRepository $sources,
         private ChunkRepository $chunks,
         private Auth $auth,
-        private AuditLogService $log
+        private AuditLogService $log,
+        private \App\AI\Retrieval\Embeddings\EmbeddingProviderInterface $embedder
     ) {
     }
 
@@ -126,6 +127,8 @@ final class KnowledgeService
                 'keywords' => mb_substr(implode(' ', TextAnalyzer::topTerms($piece, 12)), 0, 500),
                 'content_hash' => $hash,
                 'token_count' => count(TextAnalyzer::tokenize($piece, false)),
+                'embedding' => json_encode($this->embedder->embed($piece)),
+                'embedding_model' => $this->embedder->model(),
                 'created_by' => $this->auth->id(),
             ]);
             $created++;
@@ -145,6 +148,20 @@ final class KnowledgeService
         $this->chunks->delete($chunkId);
         $this->log->log('knowledge.fragment_deleted', 'source', (int) $chunk['source_id'], null, ['chunk_id' => $chunkId]);
         return (int) $chunk['source_id'];
+    }
+
+    /** Recalcula los vectores de fragmentos sin vector o generados con otro modelo. */
+    public function reindex(): int
+    {
+        $n = 0;
+        foreach ($this->chunks->needingEmbedding($this->embedder->model()) as $row) {
+            $this->chunks->update((int) $row['id'], ['embedding' => json_encode($this->embedder->embed($row['content'] . ' ' . $row['keywords'])), 'embedding_model' => $this->embedder->model()]);
+            $n++;
+        }
+        if ($n) {
+            $this->log->log('knowledge.reindexed', 'knowledge_chunks', null, null, ['fragmentos' => $n, 'modelo' => $this->embedder->model()]);
+        }
+        return $n;
     }
 
     /** Fragmentación por palabras con solapamiento, respetando párrafos cortos. */

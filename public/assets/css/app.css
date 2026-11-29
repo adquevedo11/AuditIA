@@ -203,6 +203,7 @@ svg.lucide { width: 18px; height: 18px; stroke-width: 1.9; flex-shrink: 0; verti
 .card-header h2, .card-header h3 { display: flex; align-items: center; gap: 8px; }
 .card-header h2 svg.lucide, .card-header h3 svg.lucide { color: var(--brand-500); }
 .card-header .sub { color: var(--muted); font-size: .8rem; margin-top: 2px; }
+.card-header .sub.mono { font-size: .7rem; word-break: break-all; }
 .card-body { padding: 20px; }
 .card-body.tight { padding: 0; }
 .card-footer { padding: 12px 20px; border-top: 1px solid var(--border); background: var(--surface-2); border-radius: 0 0 var(--radius-lg) var(--radius-lg); }

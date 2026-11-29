@@ -16,6 +16,8 @@ return [
     'rate_limit_per_10min' => (int) Env::get('AI_RATE_LIMIT_PER_10MIN', 20),
     'redact_pii' => Env::get('AI_REDACT_PII', true) !== false,
     'send_evidence_content' => Env::get('AI_SEND_EVIDENCE_CONTENT', false) === true,
+    // Estrategia de recuperación contextual: hybrid | lexical | vector
+    'rag_strategy' => Env::get('RAG_STRATEGY', 'hybrid'),
     // Límites de construcción de contexto (minimización de datos)
     'context' => [
         'max_evidence_chars' => 12000,

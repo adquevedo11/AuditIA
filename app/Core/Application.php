@@ -34,7 +34,12 @@ final class Application
         $container = Container::getInstance();
         $container->instance(Container::class, $container);
         // Vinculación de contratos a implementaciones (puntos de extensión)
-        $container->set(\App\AI\Retrieval\RetrieverInterface::class, static fn (Container $c) => $c->get(\App\AI\Retrieval\KeywordRetriever::class));
+        $container->set(\App\AI\Retrieval\Embeddings\EmbeddingProviderInterface::class, static fn (Container $c) => $c->get(\App\AI\Retrieval\Embeddings\LocalHashEmbedding::class));
+        $container->set(\App\AI\Retrieval\RetrieverInterface::class, static fn (Container $c) => $c->get(match ((string) Config::get('ai.rag_strategy', 'hybrid')) {
+            'lexical' => \App\AI\Retrieval\KeywordRetriever::class,
+            'vector' => \App\AI\Retrieval\VectorRetriever::class,
+            default => \App\AI\Retrieval\HybridRetriever::class,
+        }));
         $container->set(\App\AI\Contracts\AIProviderInterface::class, static fn (Container $c) => $c->get(\App\AI\ProviderFactory::class)->make());
         return self::$instance = new self($basePath, $container);
     }

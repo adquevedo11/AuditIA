@@ -53,6 +53,10 @@ try {
         case 'status':
             $migrator->status();
             break;
+        case 'rag:reindex':
+            $n = Container::getInstance()->get(App\Services\KnowledgeService::class)->reindex();
+            echo "Fragmentos vectorizados: {$n}\n";
+            break;
         case 'ai:work':
             // Worker de análisis: procesa los pendientes que ningún navegador ejecutó
             // y marca como fallidas las ejecuciones interrumpidas.
@@ -84,7 +88,7 @@ try {
             } while ($loop);
             break;
         default:
-            echo "Uso: php bin/console [migrate|seed|fresh [--force]|status|ai:work [--loop]]\n";
+            echo "Uso: php bin/console [migrate|seed|fresh [--force]|status|ai:work [--loop]|rag:reindex]\n";
     }
 } catch (Throwable $e) {
     $details = $e instanceof App\Exceptions\ValidationException ? ' ' . json_encode($e->errors(), JSON_UNESCAPED_UNICODE) : '';

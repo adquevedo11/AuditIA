@@ -37,11 +37,24 @@ final class KnowledgeController extends Controller
     public function search(Request $request): Response
     {
         $q = mb_substr((string) $request->query('q', ''), 0, 500);
+        $c = \App\Core\Container::getInstance();
+        $retrievers = [
+            'hybrid' => ['Híbrida (RRF)', $c->get(\App\AI\Retrieval\HybridRetriever::class)],
+            'lexical' => ['Léxica (BM25 simplificado)', $c->get(\App\AI\Retrieval\KeywordRetriever::class)],
+            'vector' => ['Vectorial (hash local, no semántica)', $c->get(\App\AI\Retrieval\VectorRetriever::class)],
+        ];
+        $results = [];
+        if ($q !== '') {
+            foreach ($retrievers as $key => [$label, $r]) {
+                $results[$key] = ['label' => $label, 'strategy' => $r->strategy(), 'items' => $r->retrieve($q, ['limit' => 6])];
+            }
+        }
         return $this->view('knowledge/search', [
             'title' => 'Prueba de recuperación contextual',
             'breadcrumbs' => [['Base de conocimiento', url('/knowledge')], ['Prueba de recuperación', null]],
             'q' => $q,
-            'results' => $q !== '' ? $this->retriever->retrieve($q, ['limit' => 8]) : [],
+            'results' => $results,
+            'active' => (string) \App\Core\Config::get('ai.rag_strategy', 'hybrid'),
             'strategy' => $this->retriever->strategy(),
         ]);
     }

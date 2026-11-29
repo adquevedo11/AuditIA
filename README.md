@@ -171,6 +171,7 @@ php tests/run.php          # pruebas unitarias y de servicios (validación, matr
 php tests/http_smoke.php   # pruebas HTTP de humo y de seguridad contra la instancia local
 php tests/security_pentest.php   # 32 casos de seguridad (S-01…S-32) contra la instancia real; luego: php bin/console fresh --force
 php tests/a11y_audit.php         # auditoría automática de accesibilidad (WCAG 2.1 AA) de todas las pantallas
+php tests/rag_eval.php           # evaluación comparativa de la recuperación (léxica, vectorial, híbrida)
 ```
 
 | Conjunto | Resultado |
@@ -214,7 +215,7 @@ Sugerencia para la demostración de seguridad de IA: abrir el análisis de la ev
 
 - **El modo demo no es un modelo de IA.** Es un motor determinista basado en reglas y coincidencia léxica; sus resultados son coherentes con los datos, pero no interpretan el contenido semánticamente.
 - **No hay indicador de confianza.** No se presenta porque no existe una metodología validada para calcularlo (`confidence_indicator = null`).
-- **RAG léxico.** La recuperación usa una ponderación tipo BM25 simplificada, filtrado por metadatos y fichas de criterios. No hay embeddings ni base vectorial; la tabla `knowledge_chunks` reserva `embedding_ref` y el contrato `RetrieverInterface` permite sustituir la implementación.
+- **RAG híbrido sin embeddings semánticos.** Desde la Fase 2 la recuperación combina una estrategia léxica (BM25 simplificado) y una vectorial mediante Reciprocal Rank Fusion. La vectorización incluida es local por *hashing* de n-gramas: capta variaciones morfológicas pero no es semántica. Un proveedor de embeddings semánticos puede incorporarse implementando `EmbeddingProviderInterface`. La evaluación comparativa está en [docs/fase2.md](docs/fase2.md).
 - **Extracción de texto limitada.** TXT, CSV, DOCX y XLSX. La extracción de PDF es básica (flujos FlateDecode con operadores Tj/TJ) y falla con PDF escaneados o con codificaciones complejas. No hay OCR para imágenes. El análisis declara estas situaciones como limitación.
 - **Ejecución de análisis.** Desde la Fase 2 los análisis se encolan y se ejecutan en una petición separada con progreso real; el worker `php bin/console ai:work --loop` completa los que no ejecutó el navegador. No hay un gestor de colas externo (los trabajos viven en la tabla `ai_analyses`).
 - **Reportes.** El reporte preliminar se exporta a PDF con un generador propio (fuentes estándar Helvetica, sin imágenes ni gráficos incrustados).

@@ -17,7 +17,8 @@ final class RetrievedFragment
         public ?string $sourceVersion,
         public string $content,
         public float $score,
-        public array $matchedTerms
+        public array $matchedTerms,
+        public array $details = []
     ) {
     }
 

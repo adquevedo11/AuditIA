@@ -8,7 +8,7 @@ namespace App\Repositories;
 final class ChunkRepository extends BaseRepository
 {
     protected string $table = 'knowledge_chunks';
-    protected array $fillable = ['source_id', 'criterion_id', 'chunk_index', 'section', 'content', 'keywords', 'content_hash', 'token_count', 'created_by'];
+    protected array $fillable = ['source_id', 'criterion_id', 'chunk_index', 'section', 'content', 'keywords', 'content_hash', 'token_count', 'embedding', 'embedding_model', 'created_by'];
 
     public function forSource(int $sourceId): array
     {
@@ -37,6 +37,12 @@ final class ChunkRepository extends BaseRepository
         );
     }
 
+    /** Fragmentos sin vector o con vector de otro modelo (para reindexar). */
+    public function needingEmbedding(string $model): array
+    {
+        return $this->db->select('SELECT id, content, keywords FROM knowledge_chunks WHERE embedding IS NULL OR embedding_model IS NULL OR embedding_model <> ?', [$model]);
+    }
+
     public function delete(int $id): int
     {
         return $this->db->execute('DELETE FROM knowledge_chunks WHERE id = ?', [$id]);
@@ -59,7 +65,7 @@ final class ChunkRepository extends BaseRepository
             array_push($params, ...$criterionIds);
         }
         return $this->db->select(
-            'SELECT k.id, k.source_id, k.criterion_id, k.section, k.content, k.keywords,
+            'SELECT k.id, k.source_id, k.criterion_id, k.section, k.content, k.keywords, k.embedding, k.embedding_model,
                     s.code AS source_code, s.name AS source_name, s.version AS source_version,
                     c.code AS criterion_code, c.name AS criterion_name
              FROM knowledge_chunks k JOIN knowledge_sources s ON s.id = k.source_id
