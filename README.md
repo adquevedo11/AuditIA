@@ -216,8 +216,8 @@ Sugerencia para la demostración de seguridad de IA: abrir el análisis de la ev
 - **No hay indicador de confianza.** No se presenta porque no existe una metodología validada para calcularlo (`confidence_indicator = null`).
 - **RAG léxico.** La recuperación usa una ponderación tipo BM25 simplificada, filtrado por metadatos y fichas de criterios. No hay embeddings ni base vectorial; la tabla `knowledge_chunks` reserva `embedding_ref` y el contrato `RetrieverInterface` permite sustituir la implementación.
 - **Extracción de texto limitada.** TXT, CSV, DOCX y XLSX. La extracción de PDF es básica (flujos FlateDecode con operadores Tj/TJ) y falla con PDF escaneados o con codificaciones complejas. No hay OCR para imágenes. El análisis declara estas situaciones como limitación.
-- **Ejecución síncrona.** Los análisis se ejecutan dentro de la petición HTTP, sin cola de trabajos. Con un proveedor real, el tiempo de respuesta depende del modelo (con un tiempo límite configurable).
-- **Reportes.** La vista consolidada es imprimible desde el navegador; la exportación a PDF queda para una fase posterior.
+- **Ejecución de análisis.** Desde la Fase 2 los análisis se encolan y se ejecutan en una petición separada con progreso real; el worker `php bin/console ai:work --loop` completa los que no ejecutó el navegador. No hay un gestor de colas externo (los trabajos viven en la tabla `ai_analyses`).
+- **Reportes.** El reporte preliminar se exporta a PDF con un generador propio (fuentes estándar Helvetica, sin imágenes ni gráficos incrustados).
 - **Normas protegidas.** Para normas ISO/IEC solo se registran identificadores, títulos de referencia y descripciones propias parafraseadas, no el texto normativo.
 - **Antivirus.** No hay análisis antimalware de los archivos cargados (se mitiga con lista blanca, firmas, rechazo de macros y almacenamiento no ejecutable).
 - **Usuario de base de datos.** El `.env` local de XAMPP usa `root`. En cualquier entorno distinto del local debe usarse un usuario dedicado con privilegios mínimos (ver [docs/security.md](docs/security.md)).

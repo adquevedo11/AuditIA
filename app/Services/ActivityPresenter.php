@@ -55,6 +55,7 @@ final class ActivityPresenter
         'security.access_denied' => 'Acceso denegado',
         'security.log_verified' => 'Verificación de integridad de la trazabilidad',
         'report.viewed' => 'Consulta del reporte preliminar',
+        'report.exported' => 'Exportación del reporte preliminar (PDF)',
     ];
 
     public static function describe(array $event): string

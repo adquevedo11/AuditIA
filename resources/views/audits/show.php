@@ -42,7 +42,7 @@ $tabs = [
         </div>
     </div>
     <div class="page-actions">
-        <?php if (can('reports.view')): ?><a class="btn btn-secondary" href="<?= e(url($base . '/report')) ?>"><?= icon('file-text') ?>Reporte preliminar</a><?php endif; ?>
+        <?php if (can('reports.view')): ?><a class="btn btn-secondary" href="<?= e(url($base . '/report')) ?>"><?= icon('file-text') ?>Reporte preliminar</a><a class="btn btn-secondary" href="<?= e(url($base . '/report/pdf')) ?>" aria-label="Descargar el reporte preliminar en PDF"><?= icon('file-down') ?>PDF</a><?php endif; ?>
         <?php if (can('audits.edit') && $writable): ?><a class="btn btn-secondary" href="<?= e(url($base . '/edit')) ?>"><?= icon('pencil') ?>Editar</a><?php endif; ?>
         <?php if (can('audits.status')): ?>
             <?= View::partial('components/status-actions', ['statusClass' => AuditStatus::class, 'current' => $audit['status'], 'action' => url($base . '/status'), 'reasonFor' => ['archived', 'completed', 'planning', 'in_progress']]) ?>

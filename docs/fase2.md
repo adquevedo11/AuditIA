@@ -6,7 +6,7 @@ La Fase 2 amplía la primera versión funcional con las mejoras derivadas de la 
 |---|---|---|
 | 1 | Mejoras de usabilidad (evaluación heurística) | Completado |
 | 2 | Ejecución asíncrona de análisis con progreso real | Completado |
-| 3 | Exportación nativa del reporte a PDF | Pendiente |
+| 3 | Exportación nativa del reporte a PDF | Completado |
 | 4 | Catálogo de organizaciones auditadas | Pendiente |
 | 5 | Recuperación híbrida (léxica + vectorial) | Pendiente |
 | 6 | OCR de imágenes mediante adaptador | Pendiente |
@@ -65,3 +65,23 @@ sequenceDiagram
 - **Seguridad:** `execute` y `status` aplican RBAC (`ai.run` / `ai.view`) y la autorización por recurso de la auditoría; la ejecución exige token CSRF (cabecera `X-CSRF-Token`).
 
 Migración: [007_async_analysis_progress.sql](../database/migrations/007_async_analysis_progress.sql). Pruebas: [tests/Integration/Phase2Test.php](../tests/Integration/Phase2Test.php).
+
+## 3. Exportación nativa del reporte a PDF
+
+**Problema.** En la Fase 1 el reporte preliminar solo podía guardarse en PDF mediante la impresión del navegador.
+
+**Solución.** [app/Services/Pdf/PdfDocument.php](../app/Services/Pdf/PdfDocument.php) es un generador PDF 1.4 propio, sin dependencias externas (el entorno no dispone de Composer):
+
+- **Página y fuente:** A4 con las fuentes estándar Helvetica y Helvetica-Bold en codificación WinAnsi, que cubre tildes, ñ, ¿ y ¡. Las fuentes estándar no se incrustan porque todos los lectores PDF las incluyen.
+- **Maquetación:** ajuste de línea con las métricas reales de Helvetica, títulos, listas de definiciones y bloques con barra de color.
+- **Tablas:** ajuste de texto por celda y repetición de la cabecera en cada salto de página.
+- **Encabezado y pie:** encabezado en todas las páginas y pie con «Página X de Y» (el total se resuelve al generar el archivo).
+- **Estructura:** flujos comprimidos (FlateDecode), metadatos (título, autor, fecha) y tabla xref verificada por las pruebas unitarias.
+- **Seguridad:** los textos se escapan según la sintaxis PDF; los símbolos fuera de WinAnsi (→, ≤…) se sustituyen por equivalentes legibles.
+
+[app/Services/ReportPdfService.php](../app/Services/ReportPdfService.php) construye el documento a partir de los mismos datos que la vista HTML (`ReportService`). Conserva las 8 secciones y la convención de origen del contenido: turquesa para la información registrada, violeta para las propuestas de IA y verde para las decisiones del auditor.
+
+- **Ruta:** `GET /audits/{id}/report/pdf` (permiso `reports.view` y acceso a la auditoría).
+- **Trazabilidad:** evento `report.exported`.
+- **Acceso:** botón «Descargar PDF» en el reporte y acceso directo «PDF» en el espacio de trabajo.
+- **Verificación:** el archivo se validó con un lector independiente (`pypdf`: 3 páginas, texto extraíble) y con el visor PDF de Chrome. Pruebas: [tests/Unit/PdfDocumentTest.php](../tests/Unit/PdfDocumentTest.php).

@@ -40,6 +40,7 @@ return static function (Router $r): void {
         $r->post('/audits/{id}/criteria', [AuditController::class, 'attachCriterion'], ['can:audits.edit']);
         $r->post('/audits/{id}/criteria/{criterionId}/detach', [AuditController::class, 'detachCriterion'], ['can:audits.edit']);
         $r->get('/audits/{id}/report', [AuditController::class, 'report'], ['can:reports.view']);
+        $r->get('/audits/{id}/report/pdf', [AuditController::class, 'reportPdf'], ['can:reports.view']);
 
         // Riesgos
         $r->get('/risks', [RiskController::class, 'index'], ['can:risks.view']);

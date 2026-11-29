@@ -11,7 +11,7 @@ use App\Models\SuggestionStatus;
 <div class="report">
     <div class="row-between no-print mb-3">
         <a class="btn btn-secondary btn-sm" href="<?= e(url('/audits/' . $audit['id'])) ?>"><?= icon('arrow-left') ?>Volver al espacio de trabajo</a>
-        <span class="text-sm muted">Use la impresión del navegador para guardar en PDF (exportación nativa prevista en fases posteriores).</span>
+        <a class="btn btn-primary btn-sm" href="<?= e(url('/audits/' . $audit['id'] . '/report/pdf')) ?>"><?= icon('file-down') ?>Descargar PDF</a>
     </div>
 
     <div class="row-between" style="align-items:flex-start">

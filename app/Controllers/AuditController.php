@@ -147,6 +147,17 @@ final class AuditController extends Controller
         return new Response(View::render('audits/report', $data + ['title' => 'Reporte preliminar ' . $data['audit']['code']], 'layouts/print'));
     }
 
+    public function reportPdf(Request $request, int $id): Response
+    {
+        $file = \App\Core\Container::getInstance()->get(\App\Services\ReportPdfService::class)->generate($id);
+        return new Response($file['content'], 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="' . $file['filename'] . '"',
+            'Content-Length' => (string) strlen($file['content']),
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
     private function form(string $title, array $audit, array $criteriaIds, array $memberIds): Response
     {
         $isEdit = isset($audit['id']);
