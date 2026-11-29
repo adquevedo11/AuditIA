@@ -7,7 +7,7 @@ $id = (int) $item['id'];
 [$tl, $ti] = Catalog::EVIDENCE_TYPES[$item['evidence_type']];
 [$cl, $ct] = Catalog::CLASSIFICATIONS[$item['classification']];
 $content = $item['extracted_text'] ?? $item['text_content'];
-$extraction = ['not_applicable' => 'No aplica', 'extracted' => 'Texto extraído', 'unsupported' => 'Sin texto extraíble (p. ej. imagen sin OCR)', 'failed' => 'Error de extracción'];
+$extraction = ['not_applicable' => 'No aplica', 'extracted' => 'Texto extraído', 'unsupported' => 'Sin texto extraíble (p. ej. imagen sin OCR configurado o PDF escaneado)', 'failed' => 'Error de extracción'];
 ?>
 <div class="page-header">
     <div style="min-width:0">
@@ -46,7 +46,10 @@ $extraction = ['not_applicable' => 'No aplica', 'extracted' => 'Texto extraído'
                     <?php if ($item['external_url']): ?>
                         <dt>Enlace</dt><dd><a href="<?= e($item['external_url']) ?>" target="_blank" rel="noopener noreferrer nofollow"><?= e($item['external_url']) ?> <?= icon('external-link') ?></a></dd>
                     <?php endif; ?>
-                    <dt>Extracción de texto</dt><dd><?= e($extraction[$item['extraction_status']] ?? $item['extraction_status']) ?></dd>
+                    <dt>Extracción de texto</dt><dd><?= e($extraction[$item['extraction_status']] ?? $item['extraction_status']) ?>
+                        <?php $methods = ['native' => 'del propio archivo', 'ocr' => 'mediante OCR', 'manual' => 'registrado manualmente']; ?>
+                        <?php if (isset($methods[$item['extraction_method'] ?? ''])): ?> · <?= e($methods[$item['extraction_method']]) ?><?php endif; ?>
+                        <?php if (($item['extraction_method'] ?? '') === 'ocr'): ?><br><?= badge('Texto reconocido por OCR: revise posibles errores', 'warning', 'scan-text') ?><?php endif; ?></dd>
                     <dt>Registrada por</dt><dd><?= e($item['creator_name']) ?> · <?= e(format_datetime($item['created_at'])) ?></dd>
                     <dt>Observaciones</dt><dd><?= $item['observations'] ? e_nl($item['observations']) : '—' ?></dd>
                 </dl>

@@ -19,9 +19,16 @@ final class TextExtractionService
 {
     private const MAX_ZIP_ENTRY_BYTES = 20 * 1024 * 1024;
 
-    /** @return array{status:string,text:?string} */
+    public function __construct(private \App\Services\Ocr\OcrProviderInterface $ocr)
+    {
+    }
+
+    /** @return array{status:string,text:?string,method:string} */
     public function extract(string $path, string $extension): array
     {
+        if (in_array($extension, ['png', 'jpg', 'jpeg'], true)) {
+            return $this->ocr($path);
+        }
         try {
             $text = match ($extension) {
                 'txt', 'csv' => $this->plain($path),
@@ -31,16 +38,31 @@ final class TextExtractionService
                 default => null,
             };
         } catch (Throwable) {
-            return ['status' => 'failed', 'text' => null];
+            return ['status' => 'failed', 'text' => null, 'method' => 'none'];
         }
+        return $this->result($text, 'native');
+    }
+
+    /** Imágenes: OCR si hay un proveedor configurado; si no, sin texto (no se simula). */
+    private function ocr(string $path): array
+    {
+        if (!$this->ocr->available()) {
+            return ['status' => 'unsupported', 'text' => null, 'method' => 'none'];
+        }
+        $text = $this->ocr->extract($path);
+        return $text === null ? ['status' => 'failed', 'text' => null, 'method' => 'none'] : $this->result($text, 'ocr');
+    }
+
+    private function result(?string $text, string $method): array
+    {
         if ($text === null) {
-            return ['status' => 'unsupported', 'text' => null];
+            return ['status' => 'unsupported', 'text' => null, 'method' => 'none'];
         }
         $text = $this->normalize($text);
         if (mb_strlen($text) < 15) {
-            return ['status' => 'unsupported', 'text' => null];
+            return ['status' => 'unsupported', 'text' => null, 'method' => 'none'];
         }
-        return ['status' => 'extracted', 'text' => mb_substr($text, 0, (int) Config::get('uploads.max_extracted_chars', 60000))];
+        return ['status' => 'extracted', 'text' => mb_substr($text, 0, (int) Config::get('uploads.max_extracted_chars', 60000)), 'method' => $method];
     }
 
     private function plain(string $path): string

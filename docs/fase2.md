@@ -9,7 +9,7 @@ La Fase 2 amplía la primera versión funcional con las mejoras derivadas de la 
 | 3 | Exportación nativa del reporte a PDF | Completado |
 | 4 | Catálogo de organizaciones auditadas | Completado |
 | 5 | Recuperación híbrida (léxica + vectorial) | Completado |
-| 6 | OCR de imágenes mediante adaptador | Pendiente |
+| 6 | OCR de imágenes mediante adaptador | Completado |
 
 ## 1. Mejoras de usabilidad
 
@@ -171,3 +171,57 @@ Pruebas: [tests/Integration/Phase2Test.php](../tests/Integration/Phase2Test.php)
 - **Alcance:** el conjunto de evaluación es pequeño (12 consultas) y lo construyó el propio equipo. Los resultados ilustran el comportamiento de las estrategias, pero no son una evaluación estadísticamente concluyente.
 
 Pruebas: [tests/Unit/RetrievalTest.php](../tests/Unit/RetrievalTest.php) (determinismo, normalización, similitud morfológica, fusión RRF y diversificación).
+
+## 6. OCR de evidencias en imagen
+
+**Problema.** Las capturas de pantalla y las fotografías de documentos se registraban sin texto, así que los agentes solo podían analizar sus metadatos.
+
+**Diseño** ([app/Services/Ocr/](../app/Services/Ocr/)):
+
+| Componente | Responsabilidad |
+|---|---|
+| `OcrProviderInterface` | Contrato: `name()`, `available()`, `extract()` |
+| `TesseractOcr` | Adaptador para el motor de código abierto Tesseract: `tesseract <imagen> stdout -l <idiomas>` |
+| `NullOcr` | Proveedor por defecto cuando no hay OCR configurado: no extrae texto y **no simula** reconocimiento |
+| `ProcessRunner` | Ejecución controlada de procesos externos |
+
+**Controles de seguridad de la ejecución externa.**
+
+- **Sin shell:** el comando se pasa como array a `proc_open` con `bypass_shell`, así que no se interpretan metacaracteres y no hay inyección de comandos. Una prueba lo verifica con la cadena `"hola; echo inyectado"`.
+- **Ejecutable fijo:** la ruta proviene de la configuración (`OCR_TESSERACT_PATH`), nunca del usuario. La imagen es un archivo del almacenamiento seguro, con nombre aleatorio y ya validado por tipo MIME y firma.
+- **Idiomas validados:** la lista de idiomas se valida con una expresión regular; un valor inválido se sustituye por `spa`.
+- **Tiempo límite y salida acotada:** el proceso se termina (`taskkill /T` en Windows) si supera el tiempo límite (`OCR_TIMEOUT_SECONDS`) o el tamaño máximo de salida.
+- **Corrección multiplataforma:** las pruebas revelaron que en Windows la lectura de las tuberías bloqueaba hasta el fin del proceso e impedía aplicar el tiempo límite. La salida se redirige ahora a archivos temporales.
+
+**Integración.**
+
+- `TextExtractionService` usa el OCR para PNG y JPG cuando hay un proveedor disponible.
+- La columna nueva `evidence.extraction_method` (`native`, `ocr`, `manual`, `none`; migración [010](../database/migrations/010_evidence_extraction_method.sql)) distingue el origen del texto.
+- Si el texto procede de OCR, el contexto del agente añade la limitación «puede contener errores de reconocimiento», y la ficha de la evidencia muestra un aviso.
+- *Configuración → Agentes e IA* muestra el estado del OCR y la estrategia de recuperación activa.
+
+**Configuración:** `OCR_PROVIDER=tesseract`, `OCR_TESSERACT_PATH=C:\Program Files\Tesseract-OCR\tesseract.exe` y `OCR_LANGUAGES=spa+eng`, con el paquete de idioma español de Tesseract instalado.
+
+**Limitaciones.**
+
+- En el entorno de desarrollo Tesseract no está instalado: el adaptador se verificó con un ejecutor simulado y `ProcessRunner` con procesos reales.
+- Los PDF escaneados (sin capa de texto) no se procesan con OCR, porque requerirían convertirlos antes a imagen.
+
+Pruebas: [tests/Unit/OcrTest.php](../tests/Unit/OcrTest.php).
+
+## Resumen de la Fase 2
+
+| Indicador | Fase 1 | Fase 2 |
+|---|---|---|
+| Pruebas automatizadas (`run.php`) | 64 | 79 |
+| Pruebas HTTP de humo | 62 | 68 |
+| Casos de seguridad S-01…S-32 | 32/32 | 32/32 |
+| Pantallas auditadas (accesibilidad) | 28 | 28, sin incidencias |
+| Migraciones | 6 | 10 |
+
+**Defectos detectados y corregidos durante la Fase 2:**
+
+- Prueba S-13 intermitente: el ID de sesión llevaba una coma codificada en la cookie.
+- Falso positivo en la búsqueda de secretos (S-30).
+- Cálculo de Éxito@1 en el benchmark RAG: `1/1` es entero en PHP y fallaba la comparación estricta.
+- Tiempo límite de procesos externos ineficaz en Windows.

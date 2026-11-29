@@ -56,7 +56,9 @@ final class SettingsController extends Controller
                 'redact' => Config::get('ai.redact_pii'), 'send_content' => Config::get('ai.send_evidence_content'),
                 'rate' => Config::get('ai.rate_limit_per_10min'), 'timeout' => Config::get('ai.timeout'),
                 'key_configured' => Config::get('ai.api_key') !== '',
+                'rag' => \App\Core\Container::getInstance()->get(\App\AI\Retrieval\RetrieverInterface::class)->strategy(),
             ],
+            'ocr' => \App\Core\Container::getInstance()->get(\App\Services\Ocr\OcrProviderInterface::class),
         ]);
     }
 

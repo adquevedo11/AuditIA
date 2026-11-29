@@ -105,6 +105,9 @@ final class ContextBuilder
             } elseif (!$sendContent) {
                 $ctx->notes[] = 'Por configuración (AI_SEND_EVIDENCE_CONTENT=false) el contenido de la evidencia no se envió al proveedor externo; se analizaron solo metadatos.';
             } else {
+                if (($target['extraction_method'] ?? '') === 'ocr') {
+                    $ctx->notes[] = 'El texto de la evidencia procede de reconocimiento óptico (OCR) y puede contener errores de reconocimiento.';
+                }
                 $max = (int) $cfg['max_evidence_chars'];
                 $ctx->untrustedText = $t($raw, $max);
                 if (mb_strlen($raw) > $max) {

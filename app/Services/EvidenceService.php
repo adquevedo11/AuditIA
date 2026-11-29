@@ -105,8 +105,10 @@ final class EvidenceService
                     'extracted_text' => $extraction['text'],
                 ];
                 $record['extraction_status'] = $extraction['status'];
+                $record['extraction_method'] = $extraction['method'];
             } elseif (!empty($data['text_content'])) {
                 $record['extraction_status'] = 'extracted';
+                $record['extraction_method'] = 'manual';
             }
             if ($record['extraction_status'] === 'extracted') {
                 $record['status'] = 'pending_analysis';
@@ -116,6 +118,7 @@ final class EvidenceService
                 'code' => $data['code'],
                 'archivo' => $fileMeta ? ['nombre_original' => $fileMeta['original'], 'mime' => $fileMeta['mime'], 'bytes' => $fileMeta['size'], 'sha256' => $record['file_hash']] : null,
                 'extraccion' => $record['extraction_status'],
+                'metodo' => $record['extraction_method'] ?? 'none',
             ]);
             return $id;
         });

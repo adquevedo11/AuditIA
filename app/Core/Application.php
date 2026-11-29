@@ -40,6 +40,9 @@ final class Application
             'vector' => \App\AI\Retrieval\VectorRetriever::class,
             default => \App\AI\Retrieval\HybridRetriever::class,
         }));
+        $container->set(\App\Services\Ocr\OcrProviderInterface::class, static fn (Container $c) => Config::get('ocr.provider', 'none') === 'tesseract'
+            ? $c->get(\App\Services\Ocr\TesseractOcr::class)
+            : $c->get(\App\Services\Ocr\NullOcr::class));
         $container->set(\App\AI\Contracts\AIProviderInterface::class, static fn (Container $c) => $c->get(\App\AI\ProviderFactory::class)->make());
         return self::$instance = new self($basePath, $container);
     }

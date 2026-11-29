@@ -10,7 +10,7 @@ final class EvidenceRepository extends BaseRepository
     protected array $fillable = [
         'audit_id', 'code', 'name', 'description', 'evidence_type', 'source_origin', 'obtained_at', 'responsible_id',
         'storage_name', 'original_name', 'mime_type', 'file_size', 'file_hash', 'external_url', 'text_content',
-        'extracted_text', 'extraction_status', 'classification', 'status', 'observations', 'is_demo', 'created_by', 'deleted_at',
+        'extracted_text', 'extraction_status', 'extraction_method', 'classification', 'status', 'observations', 'is_demo', 'created_by', 'deleted_at',
     ];
 
     /** Columnas de listado: nunca se cargan los textos completos en tablas. */

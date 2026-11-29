@@ -120,8 +120,10 @@ if (!($tabs[$tab][2] ?? false)) { $tab = 'profile'; }
             <dt>Redacción de datos personales</dt><dd><?= $ai['redact'] ? 'Activada' : 'Desactivada' ?></dd>
             <dt>Envío de contenido de evidencias</dt><dd><?= $ai['send_content'] ? 'Permitido' : 'No permitido (solo metadatos al proveedor externo)' ?></dd>
             <dt>Límite de uso</dt><dd><?= e($ai['rate']) ?> análisis por usuario cada 10 minutos · timeout <?= e($ai['timeout']) ?> s</dd>
+            <dt>Recuperación contextual</dt><dd class="mono"><?= e($ai['rag']) ?></dd>
+            <dt>OCR de imágenes</dt><dd><?= $ocr->available() ? badge('Activo: ' . $ocr->name(), 'success', 'scan-text') : badge('No configurado: las imágenes se registran sin texto', 'neutral', 'scan-text') ?></dd>
         </dl>
-        <p class="text-xs muted mt-2 mb-0">Se configura mediante variables de entorno (AI_PROVIDER, AI_API_KEY, AI_MODEL, AI_REDACT_PII, AI_SEND_EVIDENCE_CONTENT).</p>
+        <p class="text-xs muted mt-2 mb-0">Se configura mediante variables de entorno (AI_PROVIDER, AI_API_KEY, AI_MODEL, AI_REDACT_PII, AI_SEND_EVIDENCE_CONTENT, RAG_STRATEGY, OCR_PROVIDER, OCR_TESSERACT_PATH).</p>
     </div>
 </section>
 <section class="card">
