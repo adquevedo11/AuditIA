@@ -73,6 +73,11 @@ if (can('audits.create')) {
     </section>
 </div>
 
+<section class="card mt-3">
+    <div class="card-header"><h2><?= icon('activity') ?>Actividad de los últimos 14 días</h2><span class="sub">Eventos registrados en la trazabilidad de sus auditorías</span></div>
+    <div class="card-body"><div class="chart-box sm"><canvas id="chart-activity" aria-label="Gráfico de actividad diaria de los últimos 14 días" role="img"></canvas></div></div>
+</section>
+
 <div class="grid grid-main-side mt-3">
     <section class="card">
         <div class="card-header">

@@ -121,3 +121,14 @@ Ejecutados por [database/seeders/DatabaseSeeder.php](../database/seeders/Databas
 - **RAG vectorial:** `knowledge_chunks.embedding_ref` y el índice `FULLTEXT`.
 - **Versionado y gestión documental:** `evidence.file_hash` y `knowledge_chunks.content_hash` permiten detectar versiones.
 - **Evaluación de agentes:** `ai_suggestions` y `ai_reviews` registran la tasa de aceptación, modificación y rechazo por agente y versión.
+
+## Cambios de la Fase 2
+
+| Migración | Cambio | Motivo |
+|---|---|---|
+| `007_async_analysis_progress.sql` | `ai_analyses.progress` (JSON), `current_step` e índice `(status, created_at)` | Ejecución asíncrona con progreso real por pasos y consulta del worker |
+| `008_organizations.sql` | Tabla `organizations` (nombre e identificador únicos), FK `audits.organization_id` con `ON DELETE RESTRICT`, conversión de datos existentes y permisos `organizations.view/manage` | Catálogo de organizaciones auditadas con integridad referencial. `audits.auditee_organization` se conserva como instantánea histórica del nombre |
+| `009_chunk_embeddings.sql` | `knowledge_chunks.embedding` (JSON) y `embedding_model` | Recuperación vectorial e híbrida; el modelo permite detectar vectores obsoletos (`rag:reindex`) |
+| `010_evidence_extraction_method.sql` | `evidence.extraction_method` (`native`, `ocr`, `manual`, `none`) | Distinguir el texto reconocido por OCR, que puede contener errores |
+
+El `CatalogSeeder` usa `INSERT IGNORE` para los permisos, de modo que una base nueva (migraciones + seeder) y una base existente actualizada con `migrate` terminan con el mismo catálogo RBAC.

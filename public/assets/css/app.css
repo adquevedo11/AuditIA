@@ -493,6 +493,19 @@ dialog.modal[open] { animation: pop .16s ease-out; }
 .rel-node svg.lucide { width: 14px; height: 14px; color: var(--muted); }
 .rel-arrow svg.lucide { width: 16px; height: 16px; color: var(--muted-2); }
 
+/* ---------- Grafo de relaciones ---------- */
+.graph-wrap { overflow-x: auto; padding: 4px 0; }
+.relation-graph { width: 100%; min-width: 720px; height: auto; font-family: var(--font); }
+.relation-graph .g-col { font-size: 12px; font-weight: 700; fill: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.relation-graph .g-edge { fill: none; stroke-width: 2; opacity: .75; }
+.relation-graph .g-edge.is-ai { stroke-dasharray: 6 4; }
+.relation-graph .g-edge.is-skip { opacity: .45; }
+.relation-graph .g-edge:hover { opacity: 1; stroke-width: 3.5; }
+.relation-graph .g-node rect:first-of-type { fill: var(--surface); stroke: var(--border-strong); }
+.relation-graph .g-node:hover rect:first-of-type, .relation-graph .g-node:focus rect:first-of-type { stroke: var(--primary); stroke-width: 2; }
+.relation-graph .g-node text { font-size: 11.5px; fill: var(--text); }
+.relation-graph .g-node .g-code { font-weight: 700; }
+
 /* ---------- Report ---------- */
 .report-page { background: #fff; }
 .report { max-width: 960px; margin: 0 auto; padding: 36px 32px 60px; }

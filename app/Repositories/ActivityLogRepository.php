@@ -39,6 +39,28 @@ final class ActivityLogRepository extends BaseRepository
         );
     }
 
+    /**
+     * Eventos por día en los últimos $days días (serie completa, con ceros).
+     * @param int[]|null $auditIds
+     * @return array<string,int> fecha (Y-m-d) => eventos
+     */
+    public function dailyCounts(int $days, ?array $auditIds, ?int $viewerId): array
+    {
+        $from = date('Y-m-d', strtotime('-' . ($days - 1) . ' days'));
+        [$where, $params] = $this->where(['date_from' => $from, 'viewer_id' => $viewerId], $auditIds);
+        $rows = $this->db->select("SELECT DATE(l.created_at) AS d, COUNT(*) AS n FROM activity_logs l {$where} GROUP BY DATE(l.created_at)", $params);
+        $series = [];
+        for ($i = $days - 1; $i >= 0; $i--) {
+            $series[date('Y-m-d', strtotime("-{$i} days"))] = 0;
+        }
+        foreach ($rows as $r) {
+            if (isset($series[$r['d']])) {
+                $series[$r['d']] = (int) $r['n'];
+            }
+        }
+        return $series;
+    }
+
     public function forEntity(string $entityType, int $entityId, int $limit = 50): array
     {
         return $this->db->select(

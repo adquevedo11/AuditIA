@@ -143,3 +143,14 @@ Ver [agents.md §8](agents.md#8-capacidades-restringidas): los agentes no ejecut
 8. **Monitorización:** centralizar `storage/logs` y los eventos `failure` y `denied` de la trazabilidad en un SIEM, y configurar alertas de `auth.login_blocked` y `security.access_denied`.
 9. **Proveedor de IA:** usar una clave dedicada con límite de gasto, evaluar la base legal y el acuerdo de tratamiento de datos antes de activar `AI_SEND_EVIDENCE_CONTENT` y mantener `AI_REDACT_PII=true`.
 10. Revisar la configuración de PHP: `expose_php=Off`, `upload_max_filesize` y `post_max_size` coherentes con `upload_max_mb`, `session.gc_maxlifetime` ≥ la expiración absoluta.
+
+## 6. Controles añadidos en la Fase 2
+
+| Área | Control |
+|---|---|
+| Ejecución asíncrona | `POST /ai/analyses/{id}/execute` exige `ai.run`, token CSRF (cabecera `X-CSRF-Token`) y acceso a la auditoría. `GET …/status` exige `ai.view` y la misma autorización por recurso. El reclamo atómico impide ejecuciones duplicadas. La sesión se libera (`session_write_close`) sin modificar su contenido |
+| Worker de consola | Ejecuta con la identidad y los permisos de quien solicitó el análisis (no como superusuario) y vuelve a comprobar el acceso y el estado de la auditoría antes de ejecutar |
+| Organizaciones | RBAC propio (`organizations.view/manage`). Los conteos e historiales se limitan a las auditorías accesibles, y la ficha indica cuántas quedan ocultas. No se puede auditar una organización inactiva |
+| Exportación PDF | Requiere `reports.view` y acceso a la auditoría; queda registrada (`report.exported`). Los textos se escapan según la sintaxis PDF y se envían con `Cache-Control: private, no-store` |
+| OCR / procesos externos | `ProcessRunner` ejecuta sin shell (array de argumentos, `bypass_shell`), con ejecutable fijado por configuración, idiomas validados, tiempo límite efectivo (termina el árbol de procesos en Windows) y salida acotada. La imagen procede del almacenamiento seguro |
+| Recuperación vectorial | Solo trabaja sobre fragmentos autorizados y fichas de criterios de fuentes activas (mismo filtrado por metadatos que la estrategia léxica). No envía información a terceros |

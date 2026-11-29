@@ -273,6 +273,13 @@
       data: { labels: data.evidence.map((d) => d.label), datasets: [{ label: 'Evidencias', data: data.evidence.map((d) => d.value), backgroundColor: palette, borderRadius: 6, maxBarThickness: 22 }] },
       options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#eef2f6' } }, y: { grid: { display: false } } } },
     });
+    if (data.activity) {
+      if (empty(data.activity)) emptyNote('chart-activity'); else make('chart-activity', {
+        type: 'line',
+        data: { labels: data.activity.map((d) => d.label), datasets: [{ label: 'Eventos', data: data.activity.map((d) => d.value), borderColor: '#6b4ce6', backgroundColor: 'rgba(107,76,230,.12)', fill: true, tension: .3, pointRadius: 3 }] },
+        options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#eef2f6' } }, x: { grid: { display: false } } } },
+      });
+    }
     if (empty(data.progress)) emptyNote('chart-progress'); else make('chart-progress', {
       type: 'bar',
       data: { labels: data.progress.map((d) => d.label), datasets: [{ label: 'Progreso (%)', data: data.progress.map((d) => d.value), backgroundColor: '#1f7a8c', borderRadius: 6, maxBarThickness: 34 }] },

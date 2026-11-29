@@ -128,7 +128,7 @@ Las 32 pruebas de seguridad se automatizaron y se ejecutaron contra la instancia
 | Accesibilidad (`tests/a11y_audit.php`) | 2026-11-29 | 28 pantallas, usuario administrador | 28 pantallas · 12 pares de contraste | 0 | Primera ejecución: 1 control sin etiqueta (I-09). Detalle en 5.2 |
 | Navegación con teclado (U-10, Chrome headless) | 2026-11-29 | Formulario de registro de riesgo | 40 pasos de tabulación | 0 | Orden lógico y foco visible. El botón interno del selector de fecha no tenía indicador (I-10) |
 | Evaluación heurística experta (Nielsen) | 2026-11-29 | Recorrido completo del escenario | — | — | 10 heurísticas, 9 hallazgos de severidad baja o media (5.3) |
-| Usabilidad con participantes (U-xx, SUS) | — | — | — | — | Pendiente: requiere 3–5 participantes |
+| Usabilidad con participantes (U-xx, SUS) | — | — | — | — | Pendiente: requiere 3–5 participantes. Material listo en [usability-kit.md](usability-kit.md) |
 
 ### Incidencias detectadas y corregidas durante las pruebas
 

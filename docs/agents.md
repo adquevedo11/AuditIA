@@ -229,3 +229,14 @@ El orquestador, la persistencia, la validación, la revisión y la interfaz son 
 2. Registrarlo en `ProviderFactory::PROVIDERS` y seleccionarlo con `AI_PROVIDER`.
 
 **Cambiar la estrategia RAG.** Implementar `RetrieverInterface` (por ejemplo, embeddings con una base vectorial o recuperación híbrida) y cambiar el *binding* en [app/Core/Application.php](../app/Core/Application.php).
+
+## 10. Cambios de la Fase 2
+
+- **Ejecución asíncrona:**
+  - `Orchestrator::queue()` valida la solicitud y la deja en estado `pending`.
+  - `Orchestrator::execute()` la reclama de forma atómica y registra 6 pasos de progreso: validación, contexto, recuperación, generación, validación de la respuesta y persistencia.
+  - `run()` conserva la ejecución síncrona para la consola y las pruebas.
+  - El worker `php bin/console ai:work [--loop]` actúa con la identidad del solicitante y marca como `failed` (`interrupted`) las ejecuciones abandonadas.
+- **Recuperación híbrida:** el contexto de cada agente se construye con `RetrieverInterface`, configurable con `RAG_STRATEGY`. Por defecto es `hybrid` (léxica + vectorial fusionadas con RRF). Cada referencia conserva el detalle de cada estrategia (rango, puntuación léxica, coseno, RRF) y la estrategia queda registrada en la instantánea del análisis.
+- **OCR:** si la evidencia es una imagen procesada con OCR, el contexto añade la limitación de posibles errores de reconocimiento, que el resultado traslada a `limitations`.
+- **Sin cambios en los agentes:** el contrato `AgentInterface`, el esquema de salida, el validador anti-alucinación y la revisión humana no cambiaron. Las nuevas capacidades se incorporaron detrás de interfaces, como preveía la arquitectura.

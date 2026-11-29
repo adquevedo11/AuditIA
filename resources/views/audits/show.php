@@ -312,6 +312,10 @@ $tabs = [
     </form>
     <?= View::partial('components/relations-list', ['relations' => $relations, 'writable' => $writable]) ?>
 </section>
+<details class="card collapsible mt-3" open>
+    <summary class="card-header"><h2><?= icon('network') ?>Vista gráfica de la cobertura</h2><span class="collapse-hint text-xs muted">Mostrar / ocultar <?= icon('chevron-down') ?></span></summary>
+    <div class="card-body"><?= View::partial('components/relation-graph', ['risks' => $risks, 'evidence' => $evidence, 'criteria' => $criteria, 'relations' => $relations]) ?></div>
+</details>
 <?php if ($writable && can('relations.manage')):
     $riskOpts = array_map(static fn ($r) => ['id' => $r['id'], 'code' => $r['code'], 'name' => $r['name']], $risks);
     $evOpts = array_map(static fn ($e) => ['id' => $e['id'], 'code' => $e['code'], 'name' => $e['name']], $evidence); ?>

@@ -59,6 +59,10 @@ final class DashboardService
                 array_keys($ec = $this->evidence->countByType($scope)), $ec
             ),
             'progress' => array_map(static fn ($a) => ['label' => $a['code'], 'value' => $progress[(int) $a['id']]['percent'] ?? 0], $recent),
+            'activity' => array_map(
+                static fn ($d, $n) => ['label' => date('d/m', (int) strtotime($d)), 'value' => $n],
+                array_keys($daily = $this->logs->dailyCounts(14, $scope, $viewerId)), $daily
+            ),
         ];
 
         return [

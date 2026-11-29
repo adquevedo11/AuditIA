@@ -233,3 +233,4 @@ Sugerencia para la demostración de seguridad de IA: abrir el análisis de la ev
 - [docs/security.md](docs/security.md): controles de seguridad
 - [docs/testing.md](docs/testing.md): plan y resultados de pruebas
 - [docs/fase2.md](docs/fase2.md): evolución de la Fase 2 (análisis asíncronos, PDF, organizaciones, RAG híbrido, OCR)
+- [docs/usability-kit.md](docs/usability-kit.md): guion, cuestionario SUS y hoja de tabulación para las pruebas con participantes

@@ -521,3 +521,75 @@ flowchart TB
     APPL --> IA
     IA --> TRZ
 ```
+
+## Actualización Fase 2
+
+Los diagramas anteriores describen la arquitectura base. La Fase 2 añadió estos componentes (detalle en [../fase2.md](../fase2.md)).
+
+### Recuperación híbrida (RAG)
+
+```mermaid
+flowchart LR
+    Q[Consulta del agente<br/>texto del riesgo o evidencia] --> KC[KnowledgeCandidates<br/>filtrado por metadatos]
+    KC --> LEX[KeywordRetriever<br/>BM25 simplificado]
+    KC --> VEC[VectorRetriever<br/>coseno]
+    EMB[EmbeddingProviderInterface<br/>LocalHashEmbedding 512d] --> VEC
+    IDX[(knowledge_chunks.embedding<br/>+ embedding_model)] --> VEC
+    LEX --> RRF[HybridRetriever<br/>Reciprocal Rank Fusion k=60]
+    VEC --> RRF
+    RRF --> DIV[AbstractRetriever<br/>1 fragmento por criterio · REF-n]
+    DIV --> CTX[ContextBuilder] --> AG[Agente]
+    DIV --> REF[(ai_analysis_references)]
+```
+
+### Ejecución asíncrona de análisis
+
+```mermaid
+stateDiagram-v2
+    [*] --> pending: queue() · permisos, estado, límite de uso
+    pending --> running: claim() atómico (navegador o worker ai:work)
+    running --> pending_review: validate → context → retrieval → generate → validate_output → persist
+    running --> failed: error del proveedor / validación
+    running --> failed: interrumpido > 5 min (recoverStale)
+    pending_review --> reviewed: decisión humana de todas las sugerencias
+```
+
+### Entidades añadidas
+
+```mermaid
+erDiagram
+    ORGANIZATIONS ||--o{ AUDITS : "auditada en"
+    ORGANIZATIONS {
+        int id PK
+        varchar name UK
+        varchar identifier UK
+        varchar sector
+        enum status
+    }
+    AUDITS {
+        int organization_id FK
+        varchar auditee_organization "instantánea histórica"
+    }
+    AI_ANALYSES {
+        json progress "pasos de ejecución"
+        varchar current_step
+    }
+    KNOWLEDGE_CHUNKS {
+        json embedding
+        varchar embedding_model
+    }
+    EVIDENCE {
+        enum extraction_method "native, ocr, manual, none"
+    }
+```
+
+### Servicios externos opcionales
+
+```mermaid
+flowchart LR
+    EV[Evidencia PNG/JPG] --> TX[TextExtractionService]
+    TX --> OCRI{OcrProviderInterface}
+    OCRI -->|OCR_PROVIDER=tesseract| TES[TesseractOcr] --> PR[ProcessRunner<br/>sin shell · timeout] --> BIN[[tesseract.exe]]
+    OCRI -->|por defecto| NUL[NullOcr<br/>sin texto, sin simulación]
+    REP[ReportService] --> PDF[ReportPdfService] --> PDOC[PdfDocument<br/>PDF 1.4 propio]
+```
