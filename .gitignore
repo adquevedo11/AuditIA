@@ -1,0 +1,14 @@
+/vendor/
+.env
+/storage/uploads/*
+!/storage/uploads/.htaccess
+!/storage/uploads/.gitkeep
+/storage/logs/*
+!/storage/logs/.gitkeep
+/storage/processed/*
+!/storage/processed/.gitkeep
+/storage/cache/*
+!/storage/cache/.gitkeep
+.idea/
+.vscode/
+*.log

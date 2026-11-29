@@ -1,0 +1,24 @@
+# AuditIA - Raíz del proyecto
+# Todo el tráfico se redirige a /public. Ningún archivo interno
+# (app, config, storage, database, .env, vendor) es accesible.
+
+Options -Indexes -MultiViews
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Bloquear archivos ocultos (.env, .git, etc.)
+    RewriteRule (^|/)\. - [F,L]
+
+    # Redirigir todo hacia public/
+    RewriteCond %{REQUEST_URI} !/public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>
+
+<FilesMatch "^\.|\.(env|sql|md|json|lock|log|ini|sh|bat)$">
+    Require all denied
+</FilesMatch>

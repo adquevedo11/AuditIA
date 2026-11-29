@@ -1,0 +1,63 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * AuditIA - Consola de administración.
+ *
+ *   php bin/console migrate     Ejecuta migraciones pendientes (crea la BD si no existe)
+ *   php bin/console seed        Carga catálogos y datos de demostración
+ *   php bin/console fresh       Elimina todas las tablas, migra y siembra (¡destructivo!)
+ *   php bin/console status      Muestra migraciones aplicadas
+ */
+
+if (PHP_SAPI !== 'cli') {
+    exit(1);
+}
+
+define('BASE_PATH', dirname(__DIR__));
+require BASE_PATH . '/app/bootstrap.php';
+
+use App\Core\Container;
+use Database\Migrator;
+use Database\Seeders\DatabaseSeeder;
+
+require BASE_PATH . '/database/Migrator.php';
+foreach (glob(BASE_PATH . '/database/seeders/*.php') as $seederFile) {
+    require_once $seederFile;
+}
+
+$command = $argv[1] ?? 'help';
+$migrator = new Migrator(BASE_PATH . '/database/migrations');
+
+try {
+    switch ($command) {
+        case 'migrate':
+            $migrator->migrate();
+            break;
+        case 'seed':
+            Container::getInstance()->get(DatabaseSeeder::class)->run();
+            break;
+        case 'fresh':
+            if (!in_array('--force', $argv, true)) {
+                fwrite(STDOUT, "Esto eliminará TODOS los datos de la base configurada. ¿Continuar? (si/no): ");
+                if (trim((string) fgets(STDIN)) !== 'si') {
+                    echo "Cancelado.\n";
+                    exit(0);
+                }
+            }
+            $migrator->dropAll();
+            $migrator->migrate();
+            Container::getInstance()->get(DatabaseSeeder::class)->run();
+            break;
+        case 'status':
+            $migrator->status();
+            break;
+        default:
+            echo "Uso: php bin/console [migrate|seed|fresh [--force]|status]\n";
+    }
+} catch (Throwable $e) {
+    $details = $e instanceof App\Exceptions\ValidationException ? ' ' . json_encode($e->errors(), JSON_UNESCAPED_UNICODE) : '';
+    fwrite(STDERR, "[ERROR] " . get_class($e) . ': ' . $e->getMessage() . $details . "\n");
+    exit(1);
+}

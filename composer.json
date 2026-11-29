@@ -1,0 +1,41 @@
+{
+    "name": "auditia/platform",
+    "description": "AuditIA - Plataforma de Auditoría Asistida mediante Inteligencia Artificial (prototipo académico, Fase 1)",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.0",
+        "ext-pdo": "*",
+        "ext-pdo_mysql": "*",
+        "ext-fileinfo": "*",
+        "ext-mbstring": "*",
+        "ext-json": "*"
+    },
+    "suggest": {
+        "ext-curl": "Necesaria para conectar con un proveedor real de IA",
+        "ext-zip": "Extracción de texto de DOCX/XLSX"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "app/"
+        },
+        "files": [
+            "app/Helpers/functions.php"
+        ]
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "migrate": "php bin/console migrate",
+        "seed": "php bin/console seed",
+        "fresh": "php bin/console fresh",
+        "test": "php tests/run.php"
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "sort-packages": true
+    }
+}
