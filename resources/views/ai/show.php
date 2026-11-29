@@ -28,7 +28,7 @@ $list = static function (array $items, string $empty) {
     </div>
     <div class="page-actions">
         <a class="btn btn-secondary" href="<?= e($targetUrl) ?>"><?= icon('arrow-up-right') ?>Ir al elemento</a>
-        <?php if ($writable && can('ai.run') && $analysis['status'] !== 'running'): ?>
+        <?php if ($writable && can('ai.run') && !in_array($analysis['status'], ['pending', 'running'], true)): ?>
             <form method="post" action="<?= e(url('/ai/analyses/' . $id . '/rerun')) ?>" data-ai-run data-confirm="Se ejecutará un nuevo análisis del mismo elemento, vinculado a este. El actual se conserva." data-confirm-button="Ejecutar">
                 <?= csrf_field() ?><button type="submit" class="btn btn-secondary" data-no-loading><?= icon('refresh-cw') ?>Solicitar nuevo análisis</button>
             </form>
@@ -40,7 +40,24 @@ $list = static function (array $items, string $empty) {
     <div class="alert alert-warning mb-3"><?= icon('flask-conical') ?><div><strong>Resultado de simulación (modo demostración).</strong> Este análisis lo generó el motor determinista del agente a partir de reglas explícitas y coincidencia léxica sobre los datos registrados. No se ejecutó ningún modelo de IA ni se envió información a terceros.</div></div>
 <?php endif; ?>
 
-<?php if ($analysis['status'] === 'failed'): ?>
+<?php if (in_array($analysis['status'], ['pending', 'running'], true)): $steps = json_decode((string) $analysis['progress'], true) ?: []; ?>
+    <section class="card ai-card" data-analysis-runner data-status="<?= e($analysis['status']) ?>"
+             data-execute-url="<?= e(url('/ai/analyses/' . $id . '/execute')) ?>" data-status-url="<?= e(url('/ai/analyses/' . $id . '/status')) ?>"
+             data-csrf="<?= e(csrf_token()) ?>" aria-live="polite">
+        <div class="card-header"><div class="ai-header"><span class="ai-glyph"><?= icon('loader') ?></span><div><h2>Análisis en curso</h2><div class="sub">El orquestador ejecuta el análisis en segundo plano. Esta página se actualiza sola al terminar.</div></div></div></div>
+        <div class="card-body">
+            <ol class="progress-steps">
+                <?php foreach ($steps as $key => $s): ?>
+                    <li data-step="<?= e($key) ?>" class="is-<?= e($s['status']) ?>"><span class="step-dot"></span><span class="step-label"><?= e($s['label']) ?></span><span class="step-state text-xs muted"></span></li>
+                <?php endforeach; ?>
+            </ol>
+            <noscript>
+                <form method="post" action="<?= e(url('/ai/analyses/' . $id . '/execute')) ?>" class="mt-3"><?= csrf_field() ?><button type="submit" class="btn btn-ai"><?= icon('play') ?>Ejecutar ahora</button></form>
+            </noscript>
+            <p class="text-xs muted mt-2 mb-0">Si cierra esta página, el análisis puede completarse con el worker de consola (<span class="mono">php bin/console ai:work</span>).</p>
+        </div>
+    </section>
+<?php elseif ($analysis['status'] === 'failed'): ?>
     <div class="alert alert-danger"><?= icon('alert-octagon') ?><div><strong>El análisis no pudo completarse</strong>Código: <span class="mono"><?= e($analysis['error_code']) ?></span> — <?= e($analysis['error_message']) ?></div></div>
 <?php else: ?>
 
@@ -76,7 +93,7 @@ $list = static function (array $items, string $empty) {
 
         <section class="card">
             <div class="card-header">
-                <div><h2><?= icon('list-checks') ?>Sugerencias para su decisión</h2><div class="sub">Cada sugerencia se acepta, modifica o rechaza individualmente. Nada se aplica sin su decisión.</div></div>
+                <div><h2><?= icon('list-checks') ?>Sugerencias para su decisión</h2><div class="sub">Cada sugerencia se acepta, modifica o rechaza individualmente. Nada se aplica sin su decisión. Por trazabilidad, una decisión registrada no se puede deshacer; si acepta una relación por error, puede eliminarla después desde la pestaña Relaciones (queda registrado).</div></div>
                 <?= $pending ? badge($pending . ' pendientes', 'warning', 'clock') : badge('Todas decididas', 'success', 'check') ?>
             </div>
             <div class="card-body">

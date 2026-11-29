@@ -25,6 +25,23 @@ if (can('audits.create')) {
     <a class="kpi" href="<?= e(url('/ai', ['status' => 'pending_review'])) ?>"><span class="kpi-icon tone-warning"><?= icon('list-checks') ?></span><span><div class="kpi-value"><?= e($k['suggestions_pending']) ?></div><div class="kpi-label">Recomendaciones por validar</div><div class="kpi-meta">Requieren decisión del auditor</div></span></a>
 </section>
 
+<section class="card ai-card mb-3" data-dismissible="onboarding-v1" aria-label="Primeros pasos">
+    <div class="card-header">
+        <div class="ai-header"><span class="ai-glyph"><?= icon('compass') ?></span><div><h2>Primeros pasos con <?= e(app_name()) ?></h2><div class="sub">Recorrido recomendado para una auditoría asistida. Puede ocultar esta guía en cualquier momento.</div></div></div>
+        <button type="button" class="btn btn-ghost btn-sm" data-dismiss aria-label="Ocultar la guía de primeros pasos"><?= icon('x') ?>Ocultar</button>
+    </div>
+    <div class="card-body">
+        <ol class="steps">
+            <li><strong>Cree o abra una auditoría</strong> y defina objetivo, alcance y criterios de referencia. <a href="<?= e(url('/audits')) ?>">Auditorías</a></li>
+            <li><strong>Registre los riesgos</strong>: el nivel se calcula con la matriz probabilidad × impacto. <a href="<?= e(url('/risks')) ?>">Riesgos</a></li>
+            <li><strong>Cargue evidencias</strong>: se validan, se almacenan con huella SHA-256 y se extrae su texto. <a href="<?= e(url('/evidence')) ?>">Evidencias</a></li>
+            <li><strong>Ejecute análisis asistidos</strong> desde la ficha de un riesgo o evidencia, o desde el Centro de IA. <a href="<?= e(url('/ai')) ?>">Centro de IA</a></li>
+            <li><strong>Revise y decida</strong> cada sugerencia (aceptar, modificar o rechazar) y marque el análisis como revisado.</li>
+            <li><strong>Consulte el reporte preliminar</strong> y la trazabilidad de todas las decisiones. <a href="<?= e(url('/traceability')) ?>">Trazabilidad</a></li>
+        </ol>
+    </div>
+</section>
+
 <?php if (can('audits.create') || can('risks.manage') || can('evidence.manage') || can('ai.run')): ?>
 <section class="card mb-3" aria-label="Acciones rápidas">
     <div class="card-body row" style="padding:14px 20px">

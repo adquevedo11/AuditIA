@@ -90,6 +90,8 @@ return static function (Router $r): void {
         $r->get('/ai', [AIController::class, 'index'], ['can:ai.view']);
         $r->post('/ai/run', [AIController::class, 'run'], ['can:ai.run']);
         $r->get('/ai/analyses/{id}', [AIController::class, 'show'], ['can:ai.view']);
+        $r->get('/ai/analyses/{id}/status', [AIController::class, 'status'], ['can:ai.view']);
+        $r->post('/ai/analyses/{id}/execute', [AIController::class, 'execute'], ['can:ai.run']);
         $r->post('/ai/suggestions/{id}/decide', [AIController::class, 'decide'], ['can:ai.review']);
         $r->post('/ai/analyses/{id}/comment', [AIController::class, 'comment'], ['can:ai.review']);
         $r->post('/ai/analyses/{id}/reviewed', [AIController::class, 'markReviewed'], ['can:ai.review']);

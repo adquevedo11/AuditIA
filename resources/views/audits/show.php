@@ -100,8 +100,8 @@ $tabs = [
         </section>
         <?php endif; ?>
 
-        <section class="card">
-            <div class="card-header"><h2><?= icon('info') ?>Información general</h2></div>
+        <details class="card collapsible">
+            <summary class="card-header"><h2><?= icon('info') ?>Información general</h2><span class="collapse-hint text-xs muted">Mostrar / ocultar <?= icon('chevron-down') ?></span></summary>
             <div class="card-body">
                 <dl class="dl">
                     <dt>Objetivo</dt><dd><?= $audit['objective'] ? e_nl($audit['objective']) : '<span class="muted">No definido</span>' ?></dd>
@@ -112,7 +112,7 @@ $tabs = [
                     <dt>Creada por</dt><dd><?= e($audit['creator_name']) ?> · <?= e(format_datetime($audit['created_at'])) ?></dd>
                 </dl>
             </div>
-        </section>
+        </details>
 
         <div class="grid grid-2">
             <section class="card">

@@ -280,6 +280,69 @@
     });
   };
 
+  /* ---------- Filtro de opciones en selectores largos ---------- */
+  const initSelectFilter = () => {
+    $$('[data-filter-select]').forEach((input) => {
+      const select = document.getElementById(input.dataset.filterSelect);
+      if (!select) return;
+      input.addEventListener('input', () => {
+        const term = input.value.trim().toLowerCase();
+        $$('option', select).forEach((opt) => {
+          if (!opt.value) return;
+          opt.hidden = term !== '' && opt.textContent.toLowerCase().indexOf(term) === -1;
+        });
+        $$('optgroup', select).forEach((g) => { g.hidden = $$('option', g).every((o) => o.hidden); });
+      });
+    });
+  };
+
+  /* ---------- Ejecución asíncrona de análisis con progreso real ---------- */
+  const initAnalysisRunner = () => {
+    const box = $('[data-analysis-runner]');
+    if (!box || !window.fetch) return;
+    const stateText = { pending: 'En espera', running: 'En curso…', done: 'Completado', failed: 'Error' };
+    const render = (progress) => {
+      Object.keys(progress || {}).forEach((key) => {
+        const li = $('[data-step="' + key + '"]', box);
+        if (!li) return;
+        const st = progress[key].status;
+        li.className = 'is-' + st;
+        $('.step-state', li).textContent = stateText[st] + (progress[key].at ? ' · ' + progress[key].at : '');
+      });
+    };
+    if (box.dataset.status === 'pending') {
+      fetch(box.dataset.executeUrl, {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'X-CSRF-Token': box.dataset.csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+      }).catch(() => { /* el sondeo detecta el resultado o el worker lo completará */ });
+    }
+    let failures = 0;
+    const poll = () => {
+      fetch(box.dataset.statusUrl, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+        .then((r) => r.json())
+        .then((data) => {
+          render(data.progress);
+          if (data.status !== 'pending' && data.status !== 'running') { setTimeout(() => window.location.reload(), 500); return; }
+          setTimeout(poll, 700);
+        })
+        .catch(() => { if (++failures < 20) setTimeout(poll, 1500); });
+    };
+    setTimeout(poll, 300);
+  };
+
+  /* ---------- Bloques ocultables (preferencia local del usuario) ---------- */
+  const initDismissible = () => {
+    $$('[data-dismissible]').forEach((el) => {
+      const key = 'auditia.dismissed.' + el.dataset.dismissible;
+      try { if (window.localStorage.getItem(key) === '1') { el.hidden = true; return; } } catch (e) { /* almacenamiento no disponible */ }
+      const btn = $('[data-dismiss]', el);
+      if (btn) btn.addEventListener('click', () => {
+        el.hidden = true;
+        try { window.localStorage.setItem(key, '1'); } catch (e) { /* sin persistencia */ }
+      });
+    });
+  };
+
   /* ---------- Mensajes flash del servidor → toasts ---------- */
   const initFlash = () => {
     const flash = readJson('flash-data');
@@ -299,6 +362,9 @@
     initRiskCalc();
     initProgress();
     initCharts();
+    initSelectFilter();
+    initAnalysisRunner();
+    initDismissible();
     initFlash();
   });
 })();

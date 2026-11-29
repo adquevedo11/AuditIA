@@ -1,0 +1,67 @@
+# Fase 2 — Evolución del prototipo
+
+La Fase 2 amplía la primera versión funcional con las mejoras derivadas de la evaluación heurística y con las capacidades que la Fase 1 dejó preparadas en la arquitectura. Cada incremento se verificó con las pruebas automatizadas antes de integrarse.
+
+| # | Incremento | Estado |
+|---|---|---|
+| 1 | Mejoras de usabilidad (evaluación heurística) | Completado |
+| 2 | Ejecución asíncrona de análisis con progreso real | Completado |
+| 3 | Exportación nativa del reporte a PDF | Pendiente |
+| 4 | Catálogo de organizaciones auditadas | Pendiente |
+| 5 | Recuperación híbrida (léxica + vectorial) | Pendiente |
+| 6 | OCR de imágenes mediante adaptador | Pendiente |
+
+## 1. Mejoras de usabilidad
+
+Respuesta a los hallazgos de la evaluación heurística ([testing.md](testing.md), apartado 5.3):
+
+| Hallazgo | Cambio |
+|---|---|
+| H6 · Selector de objetivos sin búsqueda | El modal de ejecución de agentes incluye un filtro por código o nombre (`data-filter-select`) y una lista desplegada de 8 filas |
+| H3 · Decisiones irreversibles sin explicar | El bloque de sugerencias explica que una decisión registrada no se puede deshacer y cómo revertir una relación aceptada por error |
+| H8 · Resumen del espacio de trabajo denso | «Información general» es una sección plegable (`<details>`), cerrada por defecto |
+| H10 · Sin ayuda de primer uso | Guía de «Primeros pasos» en el dashboard con el recorrido recomendado; se puede ocultar (preferencia local del navegador) |
+| H2 · Códigos técnicos visibles | En la trazabilidad, el código del evento pasa a un `title`; se muestra la descripción legible |
+
+## 2. Ejecución asíncrona de análisis con progreso real
+
+**Problema.** En la Fase 1 el análisis se ejecutaba dentro de la petición que lo solicitaba: la interfaz quedaba bloqueada y con un proveedor real (decenas de segundos) existía riesgo de *timeout*.
+
+**Diseño.**
+
+```mermaid
+sequenceDiagram
+    actor A as Auditor
+    participant UI as Navegador
+    participant C as AIController
+    participant O as Orchestrator
+    participant DB as ai_analyses
+    A->>UI: Ejecutar agente
+    UI->>C: POST /ai/run
+    C->>O: queue() — valida permisos, estado y límite de uso
+    O->>DB: INSERT status=pending, progress=6 pasos
+    C-->>UI: 302 → /ai/analyses/{id}
+    UI->>C: POST /ai/analyses/{id}/execute (fetch, CSRF en cabecera)
+    C->>C: session_write_close()
+    C->>O: execute()
+    O->>DB: claim(): UPDATE … WHERE status='pending' (atómico)
+    loop Cada paso
+        O->>DB: progress[paso] = running → done
+    end
+    loop Cada 700 ms
+        UI->>C: GET /ai/analyses/{id}/status
+        C-->>UI: JSON {status, progress}
+    end
+    O->>DB: status = pending_review
+    UI->>UI: recarga con el resultado
+```
+
+- **Pasos registrados:** validación de la solicitud y permisos → construcción del contexto mínimo → recuperación de referencias (RAG) → ejecución del agente → validación de la respuesta → registro de resultados y sugerencias. El progreso es real: cada paso se escribe en `ai_analyses.progress` (JSON) y en `current_step` cuando ocurre.
+- **Sin dobles ejecuciones:** `AnalysisRepository::claim()` usa una actualización condicional; si el navegador y el worker intentan ejecutar el mismo análisis, solo uno lo consigue.
+- **Bloqueo de sesión:** el endpoint de ejecución libera la sesión (`Session::close()`) antes de trabajar, para que las consultas de estado del mismo usuario no queden en espera.
+- **Worker de consola:** `php bin/console ai:work` (o `--loop` como proceso permanente) ejecuta los análisis pendientes que ningún navegador procesó, actuando con la identidad y los permisos de quien los solicitó, y marca como `failed` (`interrupted`) las ejecuciones que quedaron a medias más de 5 minutos.
+- **Sin JavaScript:** la página ofrece un botón «Ejecutar ahora» (`<noscript>`) que usa el mismo endpoint.
+- **Compatibilidad:** `Orchestrator::run()` conserva la ejecución síncrona (seeders, pruebas, consola).
+- **Seguridad:** `execute` y `status` aplican RBAC (`ai.run` / `ai.view`) y la autorización por recurso de la auditoría; la ejecución exige token CSRF (cabecera `X-CSRF-Token`).
+
+Migración: [007_async_analysis_progress.sql](../database/migrations/007_async_analysis_progress.sql). Pruebas: [tests/Integration/Phase2Test.php](../tests/Integration/Phase2Test.php).

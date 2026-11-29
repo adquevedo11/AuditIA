@@ -48,8 +48,29 @@ final class Orchestrator
     ) {
     }
 
-    /** Ejecuta un análisis y devuelve su ID (también si terminó con error). */
+    /** Pasos visibles de la ejecución (progreso real registrado en ai_analyses.progress). */
+    public const STEPS = [
+        'validate' => 'Validación de la solicitud y permisos',
+        'context' => 'Construcción del contexto mínimo',
+        'retrieval' => 'Recuperación de referencias (RAG)',
+        'generate' => 'Ejecución del agente',
+        'validate_output' => 'Validación de la respuesta',
+        'persist' => 'Registro de resultados y sugerencias',
+    ];
+
+    /** Ejecución síncrona completa (consola, seeders, pruebas). Devuelve el ID del análisis. */
     public function run(string $agentSlug, int $targetId, ?int $parentId = null): int
+    {
+        $analysisId = $this->queue($agentSlug, $targetId, $parentId);
+        $this->execute($analysisId);
+        return $analysisId;
+    }
+
+    /**
+     * Valida la solicitud (agente activo, acceso, estado de la auditoría,
+     * límite de uso) y registra el análisis en estado 'pending'.
+     */
+    public function queue(string $agentSlug, int $targetId, ?int $parentId = null): int
     {
         [$agent, $agentRow] = $this->registry->getActive($agentSlug);
         $meta = $agent->meta();
@@ -59,7 +80,6 @@ final class Orchestrator
         $this->enforceRateLimit();
 
         $provider = $this->providers->make();
-        $userId = (int) $this->auth->id();
         $analysisId = $this->analyses->insert([
             'uuid' => $this->uuid(),
             'audit_id' => $auditId,
@@ -73,24 +93,56 @@ final class Orchestrator
             'model' => $provider->model(),
             'agent_version' => $meta['version'],
             'parent_id' => $parentId,
-            'requested_by' => $userId,
+            'requested_by' => (int) $this->auth->id(),
+            'progress' => json_encode($this->initialProgress(), JSON_UNESCAPED_UNICODE),
+            'current_step' => null,
         ]);
         $this->log->log('ai.analysis.requested', 'analysis', $analysisId, $auditId, [
             'agente' => $meta['slug'], 'objetivo' => $meta['target_type'] . ':' . $targetId, 'modo' => $provider->mode(), 'reanalisis_de' => $parentId,
         ]);
+        return $analysisId;
+    }
 
+    /**
+     * Ejecuta un análisis pendiente. El reclamo es atómico: si otro proceso
+     * (navegador o worker) ya lo tomó, no hace nada y devuelve false.
+     */
+    public function execute(int $analysisId): bool
+    {
+        $analysis = $this->analyses->findWithDetails($analysisId);
+        if (!$analysis) {
+            throw new NotFoundException();
+        }
+        $this->policy->authorizeAudit((int) $analysis['audit_id']);
+        if (!$this->analyses->claim($analysisId)) {
+            return false;
+        }
+        $auditId = (int) $analysis['audit_id'];
+        $targetId = (int) $analysis['target_id'];
         $start = microtime(true);
-        $this->analyses->update($analysisId, ['status' => 'running', 'started_at' => date('Y-m-d H:i:s')]);
+        $progress = $this->initialProgress();
         try {
-            $ctx = $this->contextBuilder->build($agent, $targetId, $provider->mode());
+            $this->step($analysisId, $progress, 'validate');
+            [$agent] = $this->registry->getActive((string) $analysis['agent_slug']);
+            $audit = $this->audits->findActive($auditId);
+            $this->policy->authorizeAuditWritable($audit ?? ['id' => $auditId, 'status' => 'archived']);
+            $provider = $this->providers->make();
+            $this->analyses->update($analysisId, ['execution_mode' => $provider->mode(), 'provider' => $provider->name(), 'model' => $provider->model()]);
+
+            $this->step($analysisId, $progress, 'context');
+            $ctx = $this->contextBuilder->build($agent, $targetId, $provider->mode(), function (string $key) use ($analysisId, &$progress): void {
+                $this->step($analysisId, $progress, $key);
+            });
             $system = $agent->systemPrompt();
             $user = $agent->userPrompt($ctx, $this->guard);
 
+            $this->step($analysisId, $progress, 'generate');
             $maxValidationRetries = $provider->mode() === 'live' ? 1 : 0;
             $attempts = 0;
             while (true) {
                 $result = $provider->generate($agent, $ctx, $system, $user);
                 $attempts += $result->attempts;
+                $this->step($analysisId, $progress, 'validate_output');
                 try {
                     $validated = $this->validator->validate($result->data, $ctx);
                     break;
@@ -98,14 +150,63 @@ final class Orchestrator
                     if ($maxValidationRetries-- <= 0) {
                         throw $e;
                     }
+                    $this->step($analysisId, $progress, 'generate');
                 }
             }
+            $this->step($analysisId, $progress, 'persist');
             $durationMs = (int) round((microtime(true) - $start) * 1000);
             $this->persistSuccess($analysisId, $auditId, $agent->meta(), $provider, $ctx, $validated, $result, $attempts, $durationMs);
+            $this->step($analysisId, $progress, null);
         } catch (Throwable $e) {
+            $this->failStep($analysisId, $progress);
             $this->persistFailure($analysisId, $auditId, $e, (int) round((microtime(true) - $start) * 1000));
         }
-        return $analysisId;
+        return true;
+    }
+
+    /** Marca como fallidas las ejecuciones interrumpidas (proceso terminado a mitad). */
+    public function recoverStale(int $seconds = 300): int
+    {
+        $n = 0;
+        foreach ($this->analyses->staleRunning($seconds) as $row) {
+            $this->persistFailure((int) $row['id'], (int) $row['audit_id'], new AIException('La ejecución se interrumpió antes de completarse.', 'interrupted'), 0);
+            $n++;
+        }
+        return $n;
+    }
+
+    private function initialProgress(): array
+    {
+        $steps = [];
+        foreach (self::STEPS as $key => $label) {
+            $steps[$key] = ['label' => $label, 'status' => 'pending', 'at' => null];
+        }
+        return $steps;
+    }
+
+    /** Cierra el paso en curso y abre el siguiente ($next = null finaliza). */
+    private function step(int $analysisId, array &$progress, ?string $next): void
+    {
+        foreach ($progress as $key => $s) {
+            if ($s['status'] === 'running') {
+                $progress[$key]['status'] = 'done';
+            }
+        }
+        if ($next !== null && isset($progress[$next])) {
+            $progress[$next]['status'] = 'running';
+            $progress[$next]['at'] = date('H:i:s');
+        }
+        $this->analyses->update($analysisId, ['progress' => json_encode($progress, JSON_UNESCAPED_UNICODE), 'current_step' => $next]);
+    }
+
+    private function failStep(int $analysisId, array &$progress): void
+    {
+        foreach ($progress as $key => $s) {
+            if ($s['status'] === 'running') {
+                $progress[$key]['status'] = 'failed';
+            }
+        }
+        $this->analyses->update($analysisId, ['progress' => json_encode($progress, JSON_UNESCAPED_UNICODE)]);
     }
 
     private function persistSuccess(int $analysisId, int $auditId, array $meta, $provider, AnalysisContext $ctx, array $validated, ProviderResult $result, int $attempts, int $durationMs): void

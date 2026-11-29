@@ -210,6 +210,24 @@ svg.lucide { width: 18px; height: 18px; stroke-width: 1.9; flex-shrink: 0; verti
 .grid > .card, .stack > .card, .grid > .stack { margin-top: 0; }
 .card.ai-card { border-color: var(--ai-100); background: linear-gradient(180deg, #fbfaff 0%, #fff 120px); }
 
+details.collapsible > summary { cursor: pointer; list-style: none; border-bottom: 0; }
+details.collapsible > summary::-webkit-details-marker { display: none; }
+details.collapsible[open] > summary { border-bottom: 1px solid var(--border); }
+details.collapsible .collapse-hint { display: inline-flex; align-items: center; gap: 4px; }
+details.collapsible[open] .collapse-hint svg.lucide { transform: rotate(180deg); }
+.progress-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.progress-steps li { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 8px; font-size: .85rem; color: var(--muted); }
+.progress-steps .step-dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--border-strong); flex-shrink: 0; }
+.progress-steps .step-state { margin-left: auto; }
+.progress-steps li.is-running { background: var(--ai-50); color: var(--text); font-weight: 600; }
+.progress-steps li.is-running .step-dot { border-color: var(--ai); border-right-color: transparent; animation: spin .8s linear infinite; }
+.progress-steps li.is-done { color: var(--text-2); }
+.progress-steps li.is-done .step-dot { background: var(--success); border-color: var(--success); }
+.progress-steps li.is-failed { color: var(--danger); }
+.progress-steps li.is-failed .step-dot { background: var(--danger); border-color: var(--danger); }
+.steps { margin: 0; padding-left: 22px; display: grid; gap: 8px; font-size: .8125rem; color: var(--text-2); }
+.steps li::marker { color: var(--ai); font-weight: 700; }
+
 /* ---------- Rejillas ---------- */
 .grid { display: grid; gap: 20px; }
 .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }

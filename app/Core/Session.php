@@ -107,6 +107,14 @@ final class Session
         return $_SESSION['_flash_now'][$key] ?? $default;
     }
 
+    /** Escribe y libera el bloqueo de la sesión (peticiones largas que no la modifican). */
+    public static function close(): void
+    {
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+    }
+
     /** Abre una sesión nueva y vacía tras destroy() (p. ej. para el mensaje de cierre de sesión). */
     public static function reopen(): void
     {

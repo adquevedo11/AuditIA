@@ -11,7 +11,7 @@ final class AnalysisRepository extends BaseRepository
     protected array $fillable = [
         'uuid', 'audit_id', 'agent_id', 'analysis_type', 'target_type', 'target_id', 'status', 'execution_mode',
         'provider', 'model', 'agent_version', 'input_snapshot', 'result', 'error_code', 'error_message', 'attempts',
-        'duration_ms', 'tokens_in', 'tokens_out', 'metadata', 'parent_id', 'requested_by', 'reviewed_by',
+        'duration_ms', 'tokens_in', 'tokens_out', 'metadata', 'progress', 'current_step', 'parent_id', 'requested_by', 'reviewed_by',
         'reviewed_at', 'started_at', 'completed_at',
     ];
 
@@ -68,6 +68,36 @@ final class AnalysisRepository extends BaseRepository
     public function forAudit(int $auditId): array
     {
         return $this->search(['audit_id' => $auditId], null, 1, 100)['items'];
+    }
+
+    /**
+     * Reclama atómicamente un análisis pendiente para ejecutarlo.
+     * Evita ejecuciones duplicadas (navegador + worker, dobles clics).
+     */
+    public function claim(int $id): bool
+    {
+        return $this->db->execute(
+            "UPDATE ai_analyses SET status = 'running', started_at = ? WHERE id = ? AND status = 'pending'",
+            [date('Y-m-d H:i:s'), $id]
+        ) === 1;
+    }
+
+    /** Análisis pendientes desde hace más de $seconds segundos (para el worker). */
+    public function pendingOlderThan(int $seconds, int $limit = 10): array
+    {
+        return $this->db->select(
+            "SELECT id, requested_by FROM ai_analyses WHERE status = 'pending' AND created_at <= ? ORDER BY id LIMIT " . (int) $limit,
+            [date('Y-m-d H:i:s', time() - $seconds)]
+        );
+    }
+
+    /** Ejecuciones interrumpidas (en 'running' más de $seconds segundos). */
+    public function staleRunning(int $seconds): array
+    {
+        return $this->db->select(
+            "SELECT id, audit_id FROM ai_analyses WHERE status = 'running' AND started_at <= ?",
+            [date('Y-m-d H:i:s', time() - $seconds)]
+        );
     }
 
     public function countRecentByUser(int $userId, int $minutes): int

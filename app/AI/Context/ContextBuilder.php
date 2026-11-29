@@ -35,7 +35,8 @@ final class ContextBuilder
     ) {
     }
 
-    public function build(AgentInterface $agent, int $targetId, string $mode): AnalysisContext
+    /** @param callable(string):void|null $onStep notificación de progreso (p. ej. 'retrieval') */
+    public function build(AgentInterface $agent, int $targetId, string $mode, ?callable $onStep = null): AnalysisContext
     {
         $meta = $agent->meta();
         $ctx = new AnalysisContext();
@@ -116,6 +117,9 @@ final class ContextBuilder
         }
 
         // Recuperación contextual (RAG)
+        if ($onStep !== null) {
+            $onStep('retrieval');
+        }
         $ctx->references = $this->retriever->retrieve($this->query($ctx), [
             'boost_criteria' => $ctx->auditCriterionIds,
             'limit' => (int) $cfg['max_references'],

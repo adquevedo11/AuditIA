@@ -68,14 +68,39 @@ final class AIController extends Controller
         if ($agent === '' || !ctype_digit((string) $target)) {
             throw new ValidationException(['target_id' => 'Seleccione el agente y el elemento a analizar.']);
         }
-        $id = $this->orchestrator->run($agent, (int) $target);
+        // Se encola y se ejecuta en una petición separada con progreso visible
+        $id = $this->orchestrator->queue($agent, (int) $target);
+        return $this->redirect('/ai/analyses/' . $id);
+    }
+
+    /**
+     * Ejecuta un análisis pendiente. Libera el bloqueo de sesión antes de la
+     * ejecución para que la interfaz pueda consultar el progreso en paralelo.
+     */
+    public function execute(Request $request, int $id): Response
+    {
+        $this->reviews->getAnalysis($id); // autorización por recurso
+        \App\Core\Session::close();
+        ignore_user_abort(true);
+        @set_time_limit(max(60, (int) \App\Core\Config::get('ai.timeout', 60) * 3));
+        $this->orchestrator->execute($id);
         $analysis = $this->analyses->find($id);
-        if ($analysis['status'] === 'failed') {
-            $this->error('El análisis no pudo completarse: ' . $analysis['error_message']);
-        } else {
-            $this->success('Análisis completado. Revise las propuestas: ninguna se aplica sin su decisión.');
+        if ($request->wantsJson()) {
+            return Response::json(['status' => $analysis['status']]);
         }
         return $this->redirect('/ai/analyses/' . $id);
+    }
+
+    /** Estado y progreso del análisis (consulta periódica desde la interfaz). */
+    public function status(Request $request, int $id): Response
+    {
+        $analysis = $this->reviews->getAnalysis($id);
+        return Response::json([
+            'status' => $analysis['status'],
+            'current_step' => $analysis['current_step'],
+            'progress' => json_decode((string) $analysis['progress'], true) ?: [],
+            'error' => $analysis['status'] === 'failed' ? $analysis['error_message'] : null,
+        ]);
     }
 
     public function show(Request $request, int $id): Response
@@ -129,9 +154,9 @@ final class AIController extends Controller
     public function rerun(Request $request, int $id): Response
     {
         $analysis = $this->reviews->getAnalysis($id);
-        $newId = $this->orchestrator->run((string) $analysis['agent_slug'], (int) $analysis['target_id'], $id);
+        $newId = $this->orchestrator->queue((string) $analysis['agent_slug'], (int) $analysis['target_id'], $id);
         $this->reviews->recordRerun($id, $newId);
-        $this->success('Se ejecutó un nuevo análisis vinculado al anterior.');
+        $this->success('Nuevo análisis solicitado y vinculado al anterior.');
         return $this->redirect('/ai/analyses/' . $newId);
     }
 }

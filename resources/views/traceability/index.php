@@ -31,7 +31,7 @@ $resultBadge = ['success' => ['Éxito', 'success'], 'failure' => ['Fallo', 'dang
                 <td class="mono text-xs"><?= e($ev['id']) ?></td>
                 <td class="nowrap text-sm"><?= e(format_datetime($ev['created_at'])) ?></td>
                 <td class="text-sm"><?= e($ev['user_name'] ?? 'Sistema') ?></td>
-                <td class="text-sm"><strong><?= e(ActivityPresenter::label($ev['action'])) ?></strong><span class="cell-sub mono"><?= e($ev['action']) ?></span></td>
+                <td class="text-sm"><strong title="Código del evento: <?= e($ev['action']) ?>"><?= e(ActivityPresenter::label($ev['action'])) ?></strong></td>
                 <td class="hide-sm text-sm nowrap"><?= e($ev['entity_type'] ?? '—') ?><?= $ev['entity_id'] ? ' #' . e($ev['entity_id']) : '' ?></td>
                 <td><?= badge($rl, $rt) ?></td>
                 <td class="hide-sm mono text-xs"><?= e($ev['ip_address'] ?? '—') ?></td>

@@ -53,8 +53,38 @@ try {
         case 'status':
             $migrator->status();
             break;
+        case 'ai:work':
+            // Worker de análisis: procesa los pendientes que ningún navegador ejecutó
+            // y marca como fallidas las ejecuciones interrumpidas.
+            $container = Container::getInstance();
+            $orchestrator = $container->get(App\AI\Orchestrator::class);
+            $repo = $container->get(App\Repositories\AnalysisRepository::class);
+            $users = $container->get(App\Repositories\UserRepository::class);
+            $auth = $container->get(App\Security\Auth::class);
+            $loop = in_array('--loop', $argv, true);
+            do {
+                $stale = $orchestrator->recoverStale(300);
+                if ($stale) {
+                    echo date('H:i:s') . " Ejecuciones interrumpidas marcadas como error: {$stale}\n";
+                }
+                foreach ($repo->pendingOlderThan(5) as $job) {
+                    $user = $users->findActiveWithRole((int) $job['requested_by']);
+                    if (!$user) {
+                        continue;
+                    }
+                    $auth->actAs($user, $users->permissionsForRole((int) $user['role_id']));
+                    $done = $orchestrator->execute((int) $job['id']);
+                    $row = $repo->find((int) $job['id']);
+                    echo date('H:i:s') . " Análisis #{$job['id']}: " . ($done ? $row['status'] : 'ya reclamado por otro proceso') . "\n";
+                }
+                $auth->actAs(null);
+                if ($loop) {
+                    sleep(3);
+                }
+            } while ($loop);
+            break;
         default:
-            echo "Uso: php bin/console [migrate|seed|fresh [--force]|status]\n";
+            echo "Uso: php bin/console [migrate|seed|fresh [--force]|status|ai:work [--loop]]\n";
     }
 } catch (Throwable $e) {
     $details = $e instanceof App\Exceptions\ValidationException ? ' ' . json_encode($e->errors(), JSON_UNESCAPED_UNICODE) : '';

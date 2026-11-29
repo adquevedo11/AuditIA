@@ -89,7 +89,8 @@ $typeIcon = ['risk' => 'shield-alert', 'evidence' => 'file-search', 'audit' => '
             <p class="text-sm muted mb-0"><?= e($m['description']) ?></p>
             <div class="field">
                 <label for="target-<?= e($slug) ?>"><?= e(Catalog::TARGET_TYPES[$m['target_type']]) ?> a analizar <span class="req">*</span></label>
-                <select id="target-<?= e($slug) ?>" name="target_id" required>
+                <div class="search-input"><?= icon('search') ?><input type="search" data-filter-select="target-<?= e($slug) ?>" placeholder="Filtrar por código o nombre…" aria-label="Filtrar elementos" maxlength="60"></div>
+                <select id="target-<?= e($slug) ?>" name="target_id" required size="8">
                     <option value="">Seleccione…</option>
                     <?php foreach ($targets as $t): ?>
                         <?php if ($m['target_type'] === 'audit'): ?>
